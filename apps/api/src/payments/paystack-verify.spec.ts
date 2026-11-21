@@ -15,7 +15,7 @@ function makeController(business: Record<string, unknown> | null = { paystackPub
     business: { findUnique: jest.fn().mockResolvedValue(business) },
     customer: { findUnique: jest.fn().mockResolvedValue(null) },
   };
-  return new PaymentsController({} as any, {} as any, prisma);
+  return new PaymentsController({} as any, {} as any, prisma, {} as any);
 }
 
 const REF = 'POS-123';

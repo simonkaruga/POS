@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
+import { channelClash } from './room-calendar.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EventsGateway } from '../events/events.gateway';
@@ -1285,6 +1286,13 @@ export class HospitalityService {
         const until = bookingEnd(clash, now);
         throw new ConflictException(
           `Room ${room.number} is already taken from ${nairobiDay(clash.checkInDate)} to ${nairobiDay(until)} (${clash.guestName}).`,
+        );
+      }
+      // A night already sold on Airbnb, Booking.com or another synced channel.
+      const sold = await channelClash(tx, businessId, room.id, checkIn, checkOut);
+      if (sold) {
+        throw new ConflictException(
+          `Room ${room.number} is booked on ${sold.feed?.name ?? 'an online channel'} from ${nairobiDay(sold.startDate)} to ${nairobiDay(sold.endDate)}.`,
         );
       }
 

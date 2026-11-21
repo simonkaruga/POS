@@ -3,7 +3,7 @@ import { PaymentsController } from './payments.controller';
 
 const ORIGINAL_KEY = process.env.PAYSTACK_SECRET_KEY;
 const req = (businessId = 'biz-1') => ({ user: { businessId } }) as any;
-const make = () => new PaymentsController({} as any, {} as any, {} as any);
+const make = () => new PaymentsController({} as any, {} as any, {} as any, {} as any);
 const ok = { amountCents: 150000, email: 'payer@example.com' };
 
 afterEach(() => {

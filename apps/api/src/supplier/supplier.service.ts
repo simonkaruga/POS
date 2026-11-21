@@ -68,8 +68,9 @@ export class SupplierService {
     address?: string;
     paymentTerms?: string;
     creditLimitCents?: number;
+    kraPin?: string | null;
   }) {
-    return this.prisma.supplier.create({ data });
+    return this.prisma.supplier.create({ data: { ...data, kraPin: supplierPin(data.kraPin) } });
   }
 
   async findAll(businessId: string) {
@@ -99,10 +100,11 @@ export class SupplierService {
     address: string;
     paymentTerms: string;
     creditLimitCents: number;
+    kraPin: string | null;
   }>) {
     return this.prisma.supplier.update({
       where: { id },
-      data,
+      data: data.kraPin !== undefined ? { ...data, kraPin: supplierPin(data.kraPin) } : data,
     });
   }
 
@@ -916,4 +918,15 @@ export class SupplierService {
     this.logger.log(`Auto-reorder PO ${poNumber} created for ${triggered.length} items (${businessId})`);
     return { message: `Auto-reorder PO created: ${poNumber}`, triggered, posCreated: po };
   }
+}
+
+/**
+ * A supplier's KRA PIN, as on the certificate (P051234567A), or null for none. It is how the eTIMS invoices a supplier
+ * files against this business find their supplier, so a mistyped one is refused rather than kept.
+ */
+function supplierPin(pin: string | null | undefined): string | null {
+  const v = String(pin ?? '').trim().toUpperCase();
+  if (!v) return null;
+  if (!/^[A-Z]\d{9}[A-Z]$/.test(v)) throw new BadRequestException('Enter the supplier KRA PIN as on its certificate, e.g. P051234567A');
+  return v;
 }

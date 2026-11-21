@@ -75,6 +75,12 @@ export class FuelPumpService {
     });
   }
 
+  /** A grade's current price (for the price history), checked against the caller's business. */
+  async gradePrice(id: string, businessId: string): Promise<{ id: string; storeId: string; pricePerLitreCents: number }> {
+    const g = await this.owned('fuelGrade', id, businessId, 'Grade');
+    return { id: g.id, storeId: g.storeId, pricePerLitreCents: g.pricePerLitreCents };
+  }
+
   async updateGrade(
     id: string,
     businessId: string,

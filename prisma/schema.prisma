@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   // Direct (non-pooled) connection — required by `prisma migrate` when
   // DATABASE_URL goes through a transaction-mode pooler (e.g. Supabase :6543).
   // Locally, set DIRECT_URL to the same value as DATABASE_URL.
@@ -21,11 +21,13 @@ model Business {
   enabledModules                String                @default("[]")
   /// The moment fuel, hotel, pharmacy, cyber and appointment takings started becoming real Sales (receipt, eTIMS, Z-report,
   /// drawer, ledger). Null = still off, so a shop that rings those takings through the till is not counted twice.
-  verticalSalesFrom   DateTime?
+  verticalSalesFrom             DateTime?
   /// Optional levies a hotel adds to a stay (tourism, catering): JSON [{ name, ratePct, base: "ROOM" | "ALL" }]. Empty = none.
-  hotelLevies         String              @default("[]")
+  hotelLevies                   String                @default("[]")
   expiredItemPolicy             String                @default("BLOCK")
   expenseApprovalThresholdCents Int?                  @default(500000)
+  /// Most a cashier or waiter may take off a sale without a manager, percent of its catalogue value. Null: no limit.
+  maxCashierDiscountPct         Float?
   expiryAlertDays               Int                   @default(30)
   etimsCredentialsEncrypted     String?
   mpesaCredentialsEncrypted     String?
@@ -42,6 +44,14 @@ model Business {
   etimsLiveSince                DateTime?
   /// KRA item class used for items that do not have their own.
   etimsDefaultItemClsCd         String?
+  /// Last purchase number (invcNo) sent to KRA when confirming a supplier's invoice. Its own 1, 2, 3... run.
+  etimsPchsSeq                  Int                   @default(0)
+  /// KRA's resultDt from the last supplier-invoice fetch (yyyyMMddHHmmss), so the next fetch asks only for new ones.
+  etimsPurchaseLastReqDt        String?
+  /// Secret in the private SMS-inbox address the Pochi la Biashara phone forwards M-Pesa SMS to. Null = not set up.
+  smsInboxToken                 String?               @unique
+  /// When the SMS inbox last received a message, to show the owner it is working.
+  smsInboxLastAt                DateTime?
   kraItaxIntegrationEnabled     Boolean               @default(false)
   kraItaxCredentials            String?
   // A gifted or internal account: full access, but nobody paid. Excluded from MRR
@@ -62,7 +72,7 @@ model Business {
   paystackSubscriptionId        String?
   paystackPublicKey             String?
   referralCode                  String?               @unique
-  affiliateCode                 String?               // affiliate code this business signed up under (external partner program)
+  affiliateCode                 String? // affiliate code this business signed up under (external partner program)
   shortCode                     String?               @unique
   createdAt                     DateTime              @default(now())
   updatedAt                     DateTime              @updatedAt
@@ -99,6 +109,7 @@ model Business {
   franchisees                   Business[]            @relation("FranchiseHierarchy")
   deliveries                    DeliveryOrder[]
   mpesaC2BTransactions          MpesaC2BTransaction[]
+  etimsPurchases                EtimsPurchase[]
   prescriptions                 Prescription[]
   referrals                     Referral[]            @relation("ReferrerBusiness")
   reportSchedules               ReportSchedule[]
@@ -127,46 +138,46 @@ model FranchiseReport {
 }
 
 model User {
-  id                 String        @id @default(uuid())
-  businessId         String
-  email              String?       @unique
-  name               String
-  role               String
-  passwordHash       String?
-  pin                String?
+  id                        String                  @id @default(uuid())
+  businessId                String
+  email                     String?                 @unique
+  name                      String
+  role                      String
+  passwordHash              String?
+  pin                       String?
   // Driver pay. Earnings are what the driver is owed, which is not the delivery
   // fee charged to the customer — that is revenue. A flat rate per completed
   // delivery, and/or a percentage of the fee for value-based routes.
   deliveryRateCents         Int?
   deliveryCommissionPercent Int?
-  pinHash            String?
-  totpSecret         String?
-  googleId           String?       @unique
-  avatarUrl          String?
-  deviceToken        String?
-  phone              String?
-  passwordChangedAt  DateTime?
-  passwordExpiresAt  DateTime?
-  mustChangePassword Boolean       @default(false)
-  loginAttempts      Int           @default(0)
-  lockedUntil        DateTime?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
-  employee              Employee?
-  assignedKOTs          KOT[]                  @relation("ChefKOTs")
-  orders                Order[]
-  sales                 Sale[]
-  business              Business               @relation(fields: [businessId], references: [id])
-  sessions              UserSession[]
-  assignedStores        UserStore[]
-  timeEntries           TimeEntry[]
-  webAuthnCredentials   WebAuthnCredential[]
-  agentCustomers        Customer[]             @relation("AgentCustomers")
-  agentVisits           AgentVisit[]
-  agentFieldOrders      FieldOrder[]           @relation("AgentOrders")
-  driverRuns            DeliveryRun[]          @relation("DriverRuns")
-  creditRequestsBy      CreditApprovalRequest[] @relation("CreditRequestedBy")
-  creditRequestsReviewed CreditApprovalRequest[] @relation("CreditReviewedBy")
+  pinHash                   String?
+  totpSecret                String?
+  googleId                  String?                 @unique
+  avatarUrl                 String?
+  deviceToken               String?
+  phone                     String?
+  passwordChangedAt         DateTime?
+  passwordExpiresAt         DateTime?
+  mustChangePassword        Boolean                 @default(false)
+  loginAttempts             Int                     @default(0)
+  lockedUntil               DateTime?
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
+  employee                  Employee?
+  assignedKOTs              KOT[]                   @relation("ChefKOTs")
+  orders                    Order[]
+  sales                     Sale[]
+  business                  Business                @relation(fields: [businessId], references: [id])
+  sessions                  UserSession[]
+  assignedStores            UserStore[]
+  timeEntries               TimeEntry[]
+  webAuthnCredentials       WebAuthnCredential[]
+  agentCustomers            Customer[]              @relation("AgentCustomers")
+  agentVisits               AgentVisit[]
+  agentFieldOrders          FieldOrder[]            @relation("AgentOrders")
+  driverRuns                DeliveryRun[]           @relation("DriverRuns")
+  creditRequestsBy          CreditApprovalRequest[] @relation("CreditRequestedBy")
+  creditRequestsReviewed    CreditApprovalRequest[] @relation("CreditReviewedBy")
 
   @@index([businessId, role])
 }
@@ -175,9 +186,9 @@ model WebAuthnCredential {
   id           String   @id @default(uuid())
   userId       String
   credentialId String   @unique
-  publicKeyDer String   // base64url DER-encoded SubjectPublicKeyInfo
+  publicKeyDer String // base64url DER-encoded SubjectPublicKeyInfo
   counter      Int      @default(0)
-  transports   String?  // JSON array e.g. ["internal"]
+  transports   String? // JSON array e.g. ["internal"]
   deviceName   String?
   createdAt    DateTime @default(now())
   user         User     @relation(fields: [userId], references: [id])
@@ -225,83 +236,83 @@ model Store {
 }
 
 model Item {
-  id                  String               @id @default(uuid())
-  offlineId           String?              @unique
-  businessId          String
-  storeId             String
-  name                String
-  type                String               @default("PRODUCT")
-  retailPriceCents    Int
-  wholesalePriceCents Int?
-  vipPriceCents       Int?
-  costPriceCents      Int?
-  trackStock          Boolean              @default(true)
-  trackSerials        Boolean              @default(false)
-  trackBatches        Boolean              @default(false)
-  trackExpiry         Boolean              @default(false)
-  defaultExpiryDays   Int?
-  negativeStockPolicy String?
-  weightUnit          String?
-  reorderLevel        Int?                 @default(0)
-  vatApplicable       Boolean              @default(true)
-  totApplicable       Boolean              @default(false)
+  id                   String               @id @default(uuid())
+  offlineId            String?              @unique
+  businessId           String
+  storeId              String
+  name                 String
+  type                 String               @default("PRODUCT")
+  retailPriceCents     Int
+  wholesalePriceCents  Int?
+  vipPriceCents        Int?
+  costPriceCents       Int?
+  trackStock           Boolean              @default(true)
+  trackSerials         Boolean              @default(false)
+  trackBatches         Boolean              @default(false)
+  trackExpiry          Boolean              @default(false)
+  defaultExpiryDays    Int?
+  negativeStockPolicy  String?
+  weightUnit           String?
+  reorderLevel         Int?                 @default(0)
+  vatApplicable        Boolean              @default(true)
+  totApplicable        Boolean              @default(false)
   /// KRA tax class: A exempt, B standard 16%, C zero-rated, D not subject to VAT. vatApplicable is the older yes/no form of this.
-  taxClass            String               @default("B")
-  barcode             String?
-  category            String?
-  ageRestricted       Boolean              @default(false)
-  minAgeYears         Int                  @default(18)
-  prepTimeMinutes     Int                  @default(5)
-  station             String?
-  unitWeightGrams     Int?
-  isActive            Boolean              @default(true)
-  imageUrl            String?
-  allergens           String               @default("[]")
-  reorderQty          Int                  @default(1)
-  tareWeightGrams     Int?
-  binLocation         String?
-  isWeighed           Boolean              @default(false)
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
-  deletedAt           DateTime?
-  kraItemCode         String?
+  taxClass             String               @default("B")
+  barcode              String?
+  category             String?
+  ageRestricted        Boolean              @default(false)
+  minAgeYears          Int                  @default(18)
+  prepTimeMinutes      Int                  @default(5)
+  station              String?
+  unitWeightGrams      Int?
+  isActive             Boolean              @default(true)
+  imageUrl             String?
+  allergens            String               @default("[]")
+  reorderQty           Int                  @default(1)
+  tareWeightGrams      Int?
+  binLocation          String?
+  isWeighed            Boolean              @default(false)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  deletedAt            DateTime?
+  kraItemCode          String?
   /// The item code registered with KRA (/saveItem), e.g. KE2NTU0000001.
-  etimsItemCd         String?
-  etimsRegisteredAt   DateTime?
+  etimsItemCd          String?
+  etimsRegisteredAt    DateTime?
   /// KRA quantity and packaging unit codes; U (pieces) and NT (net) when not set.
-  etimsQtyUnitCd      String?
-  etimsPkgUnitCd      String?
-  etimsRegisterError  String?
-  soldOut             Boolean   @default(false)
-  isFractional        Boolean   @default(false)
-  unitLabel           String?
+  etimsQtyUnitCd       String?
+  etimsPkgUnitCd       String?
+  etimsRegisterError   String?
+  soldOut              Boolean              @default(false)
+  isFractional         Boolean              @default(false)
+  unitLabel            String?
   availableFrom        String?
   availableTo          String?
-  availableDays        String    @default("[0,1,2,3,4,5,6]")
-  requiresPrescription Boolean   @default(false)
+  availableDays        String               @default("[0,1,2,3,4,5,6]")
+  requiresPrescription Boolean              @default(false)
   genericName          String?
   drugClass            String?
   scheduleClass        String?
   dosageForm           String?
   strength             String?
-  interactionWarnings  String    @default("[]")
-  categoryId          String?
+  interactionWarnings  String               @default("[]")
+  categoryId           String?
   batches              Batch[]
-  bundleComponents    BundleComponent[]    @relation("BundleItem")
-  componentOf         BundleComponent[]    @relation("ComponentItem")
-  damagedGoodsRecords DamagedGoodsRecord[]
-  movements           InventoryMovement[]
-  store               Store                @relation(fields: [storeId], references: [id])
-  itemCategory        Category?            @relation("CategoryItems", fields: [categoryId], references: [id], onDelete: SetNull)
-  variants            ItemVariant[]
-  uoms                ItemUOM[]
-  orderItems          OrderItem[]
-  ingredientOf        RecipeIngredient[]   @relation("IngredientItem")
-  recipeIngredients   RecipeIngredient[]   @relation("RecipeItem")
-  saleItems           SaleItem[]
-  serialRecords       SerialRecord[]
-  supplierReturnItems SupplierReturnItem[]
-  fuelGrades          FuelGrade[]
+  bundleComponents     BundleComponent[]    @relation("BundleItem")
+  componentOf          BundleComponent[]    @relation("ComponentItem")
+  damagedGoodsRecords  DamagedGoodsRecord[]
+  movements            InventoryMovement[]
+  store                Store                @relation(fields: [storeId], references: [id])
+  itemCategory         Category?            @relation("CategoryItems", fields: [categoryId], references: [id], onDelete: SetNull)
+  variants             ItemVariant[]
+  uoms                 ItemUOM[]
+  orderItems           OrderItem[]
+  ingredientOf         RecipeIngredient[]   @relation("IngredientItem")
+  recipeIngredients    RecipeIngredient[]   @relation("RecipeItem")
+  saleItems            SaleItem[]
+  serialRecords        SerialRecord[]
+  supplierReturnItems  SupplierReturnItem[]
+  fuelGrades           FuelGrade[]
 
   @@index([businessId, storeId])
   @@index([type])
@@ -353,62 +364,62 @@ model Batch {
 }
 
 model Sale {
-  id                 String              @id @default(uuid())
-  offlineId          String              @unique
-  businessId         String
-  storeId            String?
-  receiptNumber      String?             @unique
-  amendmentNumber    String?
-  orderId            String?             @unique
-  cashierId          String?
-  customerId         String?
-  customerName       String?
-  customerPhone      String?
+  id                  String              @id @default(uuid())
+  offlineId           String              @unique
+  businessId          String
+  storeId             String?
+  receiptNumber       String?             @unique
+  amendmentNumber     String?
+  orderId             String?             @unique
+  cashierId           String?
+  customerId          String?
+  customerName        String?
+  customerPhone       String?
   /// Buyer KRA PIN for a buyer who is not a Customer record (a fleet company). The Customer's own PIN wins.
-  buyerKraPin        String?
-  notes              String?
-  proformaValidUntil DateTime?
-  type               String              @default("NORMAL")
-  status             String              @default("DRAFT")
-  priceLevel         String              @default("RETAIL")
-  subtotalCents      Int                 @default(0)
-  serviceChargeCents Int                 @default(0)
-  discountCents      Int                 @default(0)
-  tipCents           Int                 @default(0)
-  promotionId        String?
-  vatCents           Int                 @default(0)
-  totCents           Int                 @default(0)
+  buyerKraPin         String?
+  notes               String?
+  proformaValidUntil  DateTime?
+  type                String              @default("NORMAL")
+  status              String              @default("DRAFT")
+  priceLevel          String              @default("RETAIL")
+  subtotalCents       Int                 @default(0)
+  serviceChargeCents  Int                 @default(0)
+  discountCents       Int                 @default(0)
+  tipCents            Int                 @default(0)
+  promotionId         String?
+  vatCents            Int                 @default(0)
+  totCents            Int                 @default(0)
   /// True when vatCents was computed line by line from tax classes; false for sales made before that.
-  taxClassified      Boolean             @default(false)
-  totalCents         Int                 @default(0)
-  etimsSubmitted     Boolean             @default(false)
-  etimsControlNumber String?
+  taxClassified       Boolean             @default(false)
+  totalCents          Int                 @default(0)
+  etimsSubmitted      Boolean             @default(false)
+  etimsControlNumber  String?
   /// KRA invoice number (invcNo) this sale was signed under.
-  etimsInvcNo        Int?
+  etimsInvcNo         Int?
   /// KRA receipt signature (rcptSign): goes into the receipt QR code.
-  etimsRcptSign      String?
-  etimsIntrlData     String?
+  etimsRcptSign       String?
+  etimsIntrlData      String?
   /// KRA control unit time of signing (sdcDateTime, yyyyMMddHHmmss).
-  etimsSignedAt      String?
-  etimsAttempts      Int                 @default(0)
-  etimsLastError     String?
+  etimsSignedAt       String?
+  etimsAttempts       Int                 @default(0)
+  etimsLastError      String?
   /// KRA refused the invoice itself: retrying will not help until a person fixes it.
-  etimsNeedsAttention Boolean            @default(false)
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  deletedAt          DateTime?
-  deliveries         DeliveryOrder[]
-  movements          InventoryMovement[]
-  layaway            Layaway?
-  payments           Payment[]
-  returns            Return[]
-  cashier            User?               @relation(fields: [cashierId], references: [id])
-  customer           Customer?           @relation(fields: [customerId], references: [id])
-  order              Order?              @relation(fields: [orderId], references: [id])
-  store              Store?              @relation(fields: [storeId], references: [id])
-  items              SaleItem[]
-  serialRecords      SerialRecord[]
-  voidRecords        VoidRecord[]
+  etimsNeedsAttention Boolean             @default(false)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+  deliveries          DeliveryOrder[]
+  movements           InventoryMovement[]
+  layaway             Layaway?
+  payments            Payment[]
+  returns             Return[]
+  cashier             User?               @relation(fields: [cashierId], references: [id])
+  customer            Customer?           @relation(fields: [customerId], references: [id])
+  order               Order?              @relation(fields: [orderId], references: [id])
+  store               Store?              @relation(fields: [storeId], references: [id])
+  items               SaleItem[]
+  serialRecords       SerialRecord[]
+  voidRecords         VoidRecord[]
 
   @@index([businessId, storeId, status])
   @@index([receiptNumber])
@@ -480,20 +491,20 @@ model Employee {
 }
 
 model SalaryAdvance {
-  id             String    @id @default(uuid())
-  businessId     String
-  employeeId     String
-  amountCents    Int
-  reason         String
-  status         String    @default("PENDING")  // PENDING | APPROVED | REJECTED | DEDUCTED
-  approvedBy     String?
-  rejectedBy     String?
-  rejectionNote  String?
-  deductedAt     DateTime?
-  payrollRunId   String?
-  requestedAt    DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  employee       Employee  @relation(fields: [employeeId], references: [id])
+  id            String    @id @default(uuid())
+  businessId    String
+  employeeId    String
+  amountCents   Int
+  reason        String
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED | DEDUCTED
+  approvedBy    String?
+  rejectedBy    String?
+  rejectionNote String?
+  deductedAt    DateTime?
+  payrollRunId  String?
+  requestedAt   DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  employee      Employee  @relation(fields: [employeeId], references: [id])
 
   @@index([businessId])
   @@index([employeeId])
@@ -649,28 +660,28 @@ model VoidRecord {
 }
 
 model InventoryMovement {
-  id           String   @id @default(uuid())
-  offlineId    String   @unique
-  businessId   String
-  itemId       String
-  storeId      String
-  type         String
-  quantity     Float
-  batchId      String?
-  saleId       String?
-  recipeItemId String?
-  bundleItemId String?
-  grnId        String?
-  variantId    String?
-  source       String
-  createdAt    DateTime @default(now())
+  id              String    @id @default(uuid())
+  offlineId       String    @unique
+  businessId      String
+  itemId          String
+  storeId         String
+  type            String
+  quantity        Float
+  batchId         String?
+  saleId          String?
+  recipeItemId    String?
+  bundleItemId    String?
+  grnId           String?
+  variantId       String?
+  source          String
+  createdAt       DateTime  @default(now())
   /// Stock movement number (sarNo) this was reported to KRA under, and when.
   etimsSarNo      Int?
   etimsReportedAt DateTime?
   etimsError      String?
-  batch        Batch?   @relation(fields: [batchId], references: [id])
-  item         Item     @relation(fields: [itemId], references: [id])
-  sale         Sale?    @relation(fields: [saleId], references: [id])
+  batch           Batch?    @relation(fields: [batchId], references: [id])
+  item            Item      @relation(fields: [itemId], references: [id])
+  sale            Sale?     @relation(fields: [saleId], references: [id])
 
   @@index([businessId, itemId, createdAt])
   @@index([businessId, etimsReportedAt, createdAt], map: "InventoryMovement_etims_pending_idx")
@@ -737,11 +748,13 @@ model Supplier {
   id                      String                   @id @default(uuid())
   businessId              String
   name                    String
-  contact                 String?                  // legacy free-text "phone / email" — prefer phone/email below
-  phone                   String?                  // E.164-ish, used for WhatsApp
+  contact                 String? // legacy free-text "phone / email" — prefer phone/email below
+  phone                   String? // E.164-ish, used for WhatsApp
   email                   String?
   address                 String?
   paymentTerms            String?
+  /// The supplier's KRA PIN, so the eTIMS invoices it files against this business find their supplier.
+  kraPin                  String?
   creditLimitCents        Int?
   outstandingBalanceCents Int                      @default(0)
   createdAt               DateTime                 @default(now())
@@ -755,6 +768,46 @@ model Supplier {
   catalogueItems          SupplierCatalogueItem[]
 
   @@index([businessId])
+}
+
+/// An invoice a supplier filed on KRA eTIMS against this business's PIN (OSCU /selectTrnsPurchaseSalesList), and what the
+/// business did with it. Confirming it sends the purchase to KRA (/insertTrnsPurchase).
+model EtimsPurchase {
+  id               String    @id @default(uuid())
+  businessId       String
+  spplrTin         String
+  spplrNm          String
+  spplrBhfId       String    @default("00")
+  spplrInvcNo      Int
+  /// KRA's receipt type on the supplier's side: S sale, R credit note.
+  rcptTyCd         String    @default("S")
+  pmtTyCd          String?
+  /// Supplier's sale date, yyyyMMdd.
+  salesDt          String
+  cfmDt            DateTime?
+  totItemCnt       Int       @default(0)
+  totTaxblAmtCents Int       @default(0)
+  totTaxAmtCents   Int       @default(0)
+  totAmtCents      Int       @default(0)
+  /// KRA's saleList record exactly as received (header and itemList), so confirming sends KRA its own figures.
+  raw              Json
+  /// PENDING (to review), CONFIRMED (sent to KRA), REJECTED (not ours: dispute on the KRA portal), FAILED (KRA refused).
+  status           String    @default("PENDING")
+  /// Our purchase number sent to KRA on confirmation.
+  invcNo           Int?
+  error            String?
+  supplierId       String?
+  purchaseOrderId  String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  note             String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  business         Business  @relation(fields: [businessId], references: [id])
+
+  @@unique([businessId, spplrTin, spplrBhfId, spplrInvcNo, rcptTyCd])
+  @@index([businessId, status])
+  @@index([businessId, salesDt])
 }
 
 model PurchaseOrder {
@@ -881,19 +934,19 @@ model Customer {
   name                    String
   phone                   String?
   email                   String?
-  phoneVerifiedAt         DateTime?               // set on first successful portal OTP verify (self-service customer app)
-  deviceToken             String?                 // Expo push token (self-service customer app)
+  phoneVerifiedAt         DateTime? // set on first successful portal OTP verify (self-service customer app)
+  deviceToken             String? // Expo push token (self-service customer app)
   creditLimitCents        Int                     @default(0)
   creditLimitPendingCents Int                     @default(0)
   creditApprovalStatus    String                  @default("NONE")
   balanceCents            Int                     @default(0)
   loyaltyPoints           Int                     @default(0)
-  kraPin                  String?                 // KRA PIN for B2B tax invoice (e.g. A012345678Z)
+  kraPin                  String? // KRA PIN for B2B tax invoice (e.g. A012345678Z)
   // Field sales extensions
   shopCode                String?                 @unique
-  shopType                String?                 // RETAIL | WHOLESALE | KIOSK | SUPERMARKET
-  salesAgentId            String?                 // owning User (SALES_AGENT role)
-  routeId                 String?                 // assigned delivery route
+  shopType                String? // RETAIL | WHOLESALE | KIOSK | SUPERMARKET
+  salesAgentId            String? // owning User (SALES_AGENT role)
+  routeId                 String? // assigned delivery route
   paymentTermsDays        Int                     @default(7)
   creditApproved          Boolean                 @default(false)
   creditApprovedBy        String?
@@ -924,7 +977,7 @@ model Customer {
 model CustomerAddress {
   id         String   @id @default(uuid())
   customerId String
-  label      String?  // e.g. "Home", "Work"
+  label      String? // e.g. "Home", "Work"
   address    String
   lat        Float?
   lng        Float?
@@ -946,6 +999,13 @@ model Layaway {
   totalCents     Int
   paidCents      Int              @default(0)
   remainingCents Int
+  /// What was laid away, at the price agreed that day: [{ itemId, name, quantity, unitPriceCents, totalCents, taxClass }].
+  items          Json             @default("[]")
+  /// When the customer agreed to finish paying by. Informational: Faida does not cancel on its own.
+  dueDate        DateTime?
+  note           String?
+  cancelledAt    DateTime?
+  createdById    String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   customer       Customer         @relation(fields: [customerId], references: [id])
@@ -1175,8 +1235,8 @@ model LoyaltyProgram {
   id              String   @id @default(uuid())
   businessId      String   @unique
   name            String
-  kesPerPoint     Int      @default(100)   // spend KES X to earn 1 point
-  pointValueCents Int      @default(50)    // 1 point = X cents discount
+  kesPerPoint     Int      @default(100) // spend KES X to earn 1 point
+  pointValueCents Int      @default(50) // 1 point = X cents discount
   minRedemption   Int      @default(100)
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
@@ -1196,22 +1256,22 @@ model LoyaltyTransaction {
 }
 
 model Return {
-  id                         String   @id @default(uuid())
-  offlineId                  String   @unique
-  businessId                 String
-  saleId                     String
-  refundAmountCents          Int
-  refundMethod               String
-  reason                     String
-  returnedItemIds            String
-  processedBy                String
-  etimsCreditNoteSubmitted   Boolean  @default(false)
-  etimsCreditNoteRef         String?
-  etimsCreditNoteInvcNo      Int?
-  etimsCreditNoteSign        String?
-  etimsCreditNoteError       String?
-  createdAt                  DateTime @default(now())
-  sale                       Sale     @relation(fields: [saleId], references: [id])
+  id                       String   @id @default(uuid())
+  offlineId                String   @unique
+  businessId               String
+  saleId                   String
+  refundAmountCents        Int
+  refundMethod             String
+  reason                   String
+  returnedItemIds          String
+  processedBy              String
+  etimsCreditNoteSubmitted Boolean  @default(false)
+  etimsCreditNoteRef       String?
+  etimsCreditNoteInvcNo    Int?
+  etimsCreditNoteSign      String?
+  etimsCreditNoteError     String?
+  createdAt                DateTime @default(now())
+  sale                     Sale     @relation(fields: [saleId], references: [id])
 
   @@index([businessId, saleId])
 }
@@ -1323,21 +1383,21 @@ model Referral {
 
 // ── Affiliate program (external partners, separate from business referrals) ──
 model Affiliate {
-  id                String    @id @default(uuid())
+  id                String                @id @default(uuid())
   name              String
-  email             String    @unique
+  email             String                @unique
   phone             String?
   passwordHash      String
-  code              String    @unique // unique promo code/link slug, e.g. AFF-XXXXXX
-  status            String    @default("PENDING") // PENDING | ACTIVE | SUSPENDED | REJECTED
-  commissionPercent Int       @default(10)        // recurring % of each subscription payment
-  payoutMethod      String?                       // MPESA | BANK
-  payoutDetails     String?                       // M-Pesa phone or bank account
-  balanceCents      Int       @default(0)         // earned but not yet paid out
-  totalEarnedCents  Int       @default(0)
+  code              String                @unique // unique promo code/link slug, e.g. AFF-XXXXXX
+  status            String                @default("PENDING") // PENDING | ACTIVE | SUSPENDED | REJECTED
+  commissionPercent Int                   @default(10) // recurring % of each subscription payment
+  payoutMethod      String? // MPESA | BANK
+  payoutDetails     String? // M-Pesa phone or bank account
+  balanceCents      Int                   @default(0) // earned but not yet paid out
+  totalEarnedCents  Int                   @default(0)
   approvedAt        DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
   conversions       AffiliateConversion[]
   commissions       AffiliateCommission[]
   payouts           AffiliatePayout[]
@@ -1365,7 +1425,7 @@ model AffiliateCommission {
   affiliateId String
   businessId  String
   amountCents Int
-  baseCents   Int       // the payment the commission was computed from
+  baseCents   Int // the payment the commission was computed from
   percent     Int
   status      String    @default("PENDING") // PENDING | PAID
   payoutId    String?
@@ -1380,8 +1440,8 @@ model AffiliatePayout {
   id          String    @id @default(uuid())
   affiliateId String
   amountCents Int
-  method      String?   // MPESA | BANK
-  reference   String?   // M-Pesa code / bank reference
+  method      String? // MPESA | BANK
+  reference   String? // M-Pesa code / bank reference
   notes       String?
   createdAt   DateTime  @default(now())
   affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
@@ -1567,17 +1627,17 @@ model Prescription {
 
 /// One dispense or refill that was invoiced as a sale. Voiding that sale takes the fill back through this row.
 model PrescriptionFill {
-  id                String    @id @default(uuid())
-  businessId        String
-  prescriptionId    String
-  saleId            String    @unique
+  id               String    @id @default(uuid())
+  businessId       String
+  prescriptionId   String
+  saleId           String    @unique
   /// FIRST or REFILL.
-  kind              String
+  kind             String
   /// The prescription's dates before this fill, put back if the fill is voided.
-  prevLastFillDate  DateTime?
-  prevNextFillDate  DateTime?
-  voidedAt          DateTime?
-  createdAt         DateTime  @default(now())
+  prevLastFillDate DateTime?
+  prevNextFillDate DateTime?
+  voidedAt         DateTime?
+  createdAt        DateTime  @default(now())
 
   @@index([businessId, prescriptionId])
 }
@@ -1609,10 +1669,10 @@ model Appointment {
 }
 
 model DeliveryOrder {
-  id                  String    @id @default(uuid())
+  id                  String              @id @default(uuid())
   businessId          String
   storeId             String
-  orderNumber         String    @unique
+  orderNumber         String              @unique
   saleId              String?
   // Set when this delivery was generated from a field/agent order dispatched onto a
   // delivery run, so the driver app and the field-sales board stay in sync.
@@ -1626,22 +1686,22 @@ model DeliveryOrder {
   courierOrderId      String?
   trackingUrl         String?
   estimatedDeliveryAt DateTime?
-  failedAttempts      Int       @default(0)
+  failedAttempts      Int                 @default(0)
   rescheduleReason    String?
   rescheduledAt       DateTime?
   driverId            String?
   scheduledAt         DateTime?
   pickedUpAt          DateTime?
   deliveredAt         DateTime?
-  status              String    @default("PENDING")
-  deliveryFeeCents    Int       @default(0)
+  status              String              @default("PENDING")
+  deliveryFeeCents    Int                 @default(0)
   // Online/portal order extensions (structured items + payment + acceptance)
-  channel             String    @default("POS")     // POS | PORTAL (customer self-service)
-  fulfillmentType     String    @default("DELIVERY") // DELIVERY | PICKUP
-  subtotalCents       Int       @default(0)
-  taxCents            Int       @default(0)
-  totalCents          Int       @default(0)
-  paymentStatus       String    @default("UNPAID")  // UNPAID | PAID
+  channel             String              @default("POS") // POS | PORTAL (customer self-service)
+  fulfillmentType     String              @default("DELIVERY") // DELIVERY | PICKUP
+  subtotalCents       Int                 @default(0)
+  taxCents            Int                 @default(0)
+  totalCents          Int                 @default(0)
+  paymentStatus       String              @default("UNPAID") // UNPAID | PAID
   paymentRef          String?
   acceptedAt          DateTime?
   rejectedAt          DateTime?
@@ -1652,12 +1712,12 @@ model DeliveryOrder {
   proofPhotoUrl       String?
   receivedBy          String?
   notes               String?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-  business            Business  @relation(fields: [businessId], references: [id])
-  customer            Customer? @relation(fields: [customerId], references: [id])
-  sale                Sale?     @relation(fields: [saleId], references: [id])
-  store               Store     @relation(fields: [storeId], references: [id])
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  business            Business            @relation(fields: [businessId], references: [id])
+  customer            Customer?           @relation(fields: [customerId], references: [id])
+  sale                Sale?               @relation(fields: [saleId], references: [id])
+  store               Store               @relation(fields: [storeId], references: [id])
   items               DeliveryOrderItem[]
 
   @@index([businessId, storeId, status])
@@ -1773,9 +1833,45 @@ model HotelRoom {
   updatedAt               DateTime                 @updatedAt
   housekeepingAssignments HousekeepingAssignment[]
   bookings                RoomBooking[]
+  /// Secret in this room's calendar (.ics) address, which Airbnb, Booking.com and others import to block booked dates.
+  icalToken               String?                  @unique
+  calendarFeeds           RoomCalendarFeed[]
 
   @@unique([businessId, storeId, number])
   @@index([businessId, storeId, status])
+}
+
+/// An online channel's calendar for a room (its iCal export address), fetched so its bookings block the room here.
+model RoomCalendarFeed {
+  id           String              @id @default(uuid())
+  businessId   String
+  roomId       String
+  name         String
+  url          String
+  lastSyncedAt DateTime?
+  lastError    String?
+  createdAt    DateTime            @default(now())
+  room         HotelRoom           @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  blocks       RoomCalendarBlock[]
+
+  @@index([businessId, roomId])
+}
+
+/// Dates a channel's calendar says are taken. Rebuilt on every fetch: a booking cancelled online disappears here too.
+model RoomCalendarBlock {
+  id         String           @id @default(uuid())
+  businessId String
+  roomId     String
+  feedId     String
+  uid        String
+  summary    String?
+  startDate  DateTime
+  endDate    DateTime
+  updatedAt  DateTime         @updatedAt
+  feed       RoomCalendarFeed @relation(fields: [feedId], references: [id], onDelete: Cascade)
+
+  @@unique([feedId, uid])
+  @@index([roomId, startDate, endDate])
 }
 
 model RoomBooking {
@@ -2376,16 +2472,16 @@ model SuperAdminAuditLog {
 }
 
 model TimeEntry {
-  id          String    @id @default(uuid())
-  businessId  String
-  storeId     String?
-  userId      String
-  clockIn     DateTime  @default(now())
-  clockOut    DateTime?
-  notes       String?
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(uuid())
+  businessId String
+  storeId    String?
+  userId     String
+  clockIn    DateTime  @default(now())
+  clockOut   DateTime?
+  notes      String?
+  createdAt  DateTime  @default(now())
 
-  user        User      @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
   @@index([businessId, userId])
   @@index([clockIn])
@@ -2403,21 +2499,21 @@ model NpsResponse {
 }
 
 model FormularyEntry {
-  id                   String   @id @default(uuid())
-  businessId           String
-  genericName          String
-  brandName            String?
-  strength             String?
-  dosageForm           String   @default("TABLET")
-  category             String   @default("OTHER")
-  scheduleClass        String   @default("OTC")
-  maxDailyDose         Float?
-  unit                 String   @default("mg")
+  id                    String   @id @default(uuid())
+  businessId            String
+  genericName           String
+  brandName             String?
+  strength              String?
+  dosageForm            String   @default("TABLET")
+  category              String   @default("OTHER")
+  scheduleClass         String   @default("OTC")
+  maxDailyDose          Float?
+  unit                  String   @default("mg")
   contraindicationsText String?
-  notes                String?
-  isActive             Boolean  @default(true)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  notes                 String?
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   @@index([businessId])
   @@index([genericName])
@@ -2451,25 +2547,25 @@ model InsuranceProvider {
 }
 
 model InsuranceClaim {
-  id                 String            @id @default(uuid())
+  id                 String    @id @default(uuid())
   businessId         String
   prescriptionId     String
   providerId         String
   patientInsuranceId String?
   claimNumber        String?
-  status             String            @default("SUBMITTED")
-  billedCents        Int               @default(0)
-  approvedCents      Int               @default(0)
-  paidCents          Int               @default(0)
-  copayPct           Int               @default(0)
+  status             String    @default("SUBMITTED")
+  billedCents        Int       @default(0)
+  approvedCents      Int       @default(0)
+  paidCents          Int       @default(0)
+  copayPct           Int       @default(0)
   rejectionReason    String?
-  submittedAt        DateTime          @default(now())
+  submittedAt        DateTime  @default(now())
   paidAt             DateTime?
   /// The sale the insurer's share was invoiced on (null for a claim raised by hand, before the sales pipeline).
   saleId             String?
   /// A hand-raised claim whose amount was brought into Accounts Receivable by an opening balance, so paying it clears that.
-  receivableBooked   Boolean           @default(false)
-  createdAt          DateTime          @default(now())
+  receivableBooked   Boolean   @default(false)
+  createdAt          DateTime  @default(now())
 
   provider InsuranceProvider @relation(fields: [providerId], references: [id])
 
@@ -2501,18 +2597,18 @@ model ControlledSubstanceLog {
 // ─── Vendor Catalogue ────────────────────────────────────────────────────────
 
 model SupplierCatalogueItem {
-  id               String   @id @default(uuid())
-  businessId       String
-  supplierId       String
-  name             String
-  sku              String?
-  barcode          String?
-  unitCostCents    Int      @default(0)
-  unitLabel        String   @default("unit")
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  supplier         Supplier @relation(fields: [supplierId], references: [id])
+  id            String   @id @default(uuid())
+  businessId    String
+  supplierId    String
+  name          String
+  sku           String?
+  barcode       String?
+  unitCostCents Int      @default(0)
+  unitLabel     String   @default("unit")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  supplier      Supplier @relation(fields: [supplierId], references: [id])
 
   @@index([businessId, supplierId])
   @@index([barcode])
@@ -2520,38 +2616,59 @@ model SupplierCatalogueItem {
 
 // ─── Fuel Pump Integration ────────────────────────────────────────────────────
 
+/// A pump price change for a fuel grade: scheduled ahead (EPRA's monthly prices take effect at midnight on the 15th) or
+/// made on the spot. Applied ones are the grade's price history.
+model FuelPriceChange {
+  id            String    @id @default(uuid())
+  businessId    String
+  storeId       String
+  gradeId       String
+  oldPriceCents Int?
+  newPriceCents Int
+  effectiveAt   DateTime
+  /// SCHEDULED, APPLIED or CANCELLED.
+  status        String    @default("SCHEDULED")
+  note          String?
+  createdById   String?
+  appliedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([businessId, status, effectiveAt])
+  @@index([gradeId, effectiveAt])
+}
+
 model FuelGrade {
-  id           String     @id @default(uuid())
-  businessId   String
-  storeId      String
-  name         String     // e.g. "Petrol 91", "Diesel", "Premium 95"
-  code         String     // short code e.g. "P91"
+  id                 String     @id @default(uuid())
+  businessId         String
+  storeId            String
+  name               String // e.g. "Petrol 91", "Diesel", "Premium 95"
+  code               String // short code e.g. "P91"
   pricePerLitreCents Int
   /// The catalogue item this grade is sold as on the invoice (made on the first sale after cutover).
   itemId             String?
-  isActive     Boolean    @default(true)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  pumps        FuelPump[]
-  fuelSales    FuelSale[]
-  tanks        FuelTank[]
-  item         Item?      @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  isActive           Boolean    @default(true)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  pumps              FuelPump[]
+  fuelSales          FuelSale[]
+  tanks              FuelTank[]
+  item               Item?      @relation(fields: [itemId], references: [id], onDelete: SetNull)
 
   @@index([businessId, storeId])
 }
 
 model FuelPump {
-  id          String     @id @default(uuid())
+  id          String                @id @default(uuid())
   businessId  String
   storeId     String
   pumpNumber  Int
-  label       String?    // e.g. "Pump 1 - Forecourt A"
+  label       String? // e.g. "Pump 1 - Forecourt A"
   gradeId     String
-  status      String     @default("IDLE")  // IDLE | AUTHORIZED | DISPENSING | SUSPENDED
-  nozzleCount Int        @default(1)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  grade       FuelGrade  @relation(fields: [gradeId], references: [id])
+  status      String                @default("IDLE") // IDLE | AUTHORIZED | DISPENSING | SUSPENDED
+  nozzleCount Int                   @default(1)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  grade       FuelGrade             @relation(fields: [gradeId], references: [id])
   fuelSales   FuelSale[]
   maintenance FuelPumpMaintenance[]
 
@@ -2560,31 +2677,31 @@ model FuelPump {
 }
 
 model FuelSale {
-  id              String    @id @default(uuid())
-  businessId      String
-  storeId         String
-  pumpId          String
-  gradeId         String
-  cashierId       String?
-  customerId      String?
-  vehiclePlate    String?
-  litresDispensed Float
+  id                 String    @id @default(uuid())
+  businessId         String
+  storeId            String
+  pumpId             String
+  gradeId            String
+  cashierId          String?
+  customerId         String?
+  vehiclePlate       String?
+  litresDispensed    Float
   pricePerLitreCents Int
-  totalCents      Int
-  paymentMethod   String    @default("CASH")
-  paymentRef      String?
-  saleId          String?   @unique
+  totalCents         Int
+  paymentMethod      String    @default("CASH")
+  paymentRef         String?
+  saleId             String?   @unique
   /// The tank the litres came from, so a void puts them back where they were drawn (null for a sale from before this was kept).
-  tankId          String?
-  voidedAt        DateTime?
-  voidedBy        String?
-  voidReason      String?
-  status          String    @default("COMPLETED")  // AUTHORIZED | COMPLETED | VOIDED
-  authorizedAt    DateTime?
-  completedAt     DateTime?
-  createdAt       DateTime  @default(now())
-  pump            FuelPump  @relation(fields: [pumpId], references: [id])
-  grade           FuelGrade @relation(fields: [gradeId], references: [id])
+  tankId             String?
+  voidedAt           DateTime?
+  voidedBy           String?
+  voidReason         String?
+  status             String    @default("COMPLETED") // AUTHORIZED | COMPLETED | VOIDED
+  authorizedAt       DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  pump               FuelPump  @relation(fields: [pumpId], references: [id])
+  grade              FuelGrade @relation(fields: [gradeId], references: [id])
 
   @@index([businessId, storeId, createdAt])
   @@index([pumpId])
@@ -2594,19 +2711,19 @@ model FuelSale {
 // ─── Fuel Pump Enterprise Extensions ─────────────────────────────────────────
 
 model FuelTank {
-  id             String   @id @default(uuid())
+  id             String            @id @default(uuid())
   businessId     String
   storeId        String
   tankNumber     Int
   label          String?
   gradeId        String
   capacityLitres Float
-  currentLitres  Float    @default(0)
-  minLevelLitres Float    @default(500)
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  grade          FuelGrade @relation(fields: [gradeId], references: [id])
+  currentLitres  Float             @default(0)
+  minLevelLitres Float             @default(500)
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  grade          FuelGrade         @relation(fields: [gradeId], references: [id])
   dippings       FuelTankDipping[]
   deliveries     FuelDelivery[]
 
@@ -2615,44 +2732,44 @@ model FuelTank {
 }
 
 model FuelTankDipping {
-  id          String   @id @default(uuid())
-  businessId  String
-  tankId      String
-  litres      Float
-  recordedBy  String
-  notes       String?
-  recordedAt  DateTime @default(now())
-  createdAt   DateTime @default(now())
-  tank        FuelTank @relation(fields: [tankId], references: [id])
+  id         String   @id @default(uuid())
+  businessId String
+  tankId     String
+  litres     Float
+  recordedBy String
+  notes      String?
+  recordedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  tank       FuelTank @relation(fields: [tankId], references: [id])
 
   @@index([tankId, recordedAt])
 }
 
 model FuelDelivery {
-  id             String   @id @default(uuid())
-  businessId     String
-  tankId         String
+  id              String   @id @default(uuid())
+  businessId      String
+  tankId          String
   litresDelivered Float
-  supplierName   String?
-  docketNumber   String?
-  deliveredBy    String?
-  notes          String?
-  deliveredAt    DateTime @default(now())
-  createdAt      DateTime @default(now())
-  tank           FuelTank @relation(fields: [tankId], references: [id])
+  supplierName    String?
+  docketNumber    String?
+  deliveredBy     String?
+  notes           String?
+  deliveredAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
+  tank            FuelTank @relation(fields: [tankId], references: [id])
 
   @@index([businessId, deliveredAt])
 }
 
 model FuelShift {
-  id          String    @id @default(uuid())
+  id          String             @id @default(uuid())
   businessId  String
   storeId     String
   cashierId   String?
   cashierName String
-  openedAt    DateTime  @default(now())
+  openedAt    DateTime           @default(now())
   closedAt    DateTime?
-  status      String    @default("OPEN")
+  status      String             @default("OPEN")
   notes       String?
   readings    FuelShiftReading[]
 
@@ -2672,20 +2789,20 @@ model FuelShiftReading {
 }
 
 model FleetAccount {
-  id               String   @id @default(uuid())
+  id               String             @id @default(uuid())
   businessId       String
   companyName      String
   contactName      String?
   contactPhone     String?
   contactEmail     String?
   kraPin           String?
-  creditLimitCents Int      @default(0)
-  balanceCents     Int      @default(0)
+  creditLimitCents Int                @default(0)
+  balanceCents     Int                @default(0)
   /// What the books believe this account owes (kept in step while the sales pipeline is on, topped up when it is switched back on).
-  ledgerOwedCents  Int      @default(0)
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  ledgerOwedCents  Int                @default(0)
+  isActive         Boolean            @default(true)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
   transactions     FleetTransaction[]
 
   @@index([businessId])
@@ -2710,11 +2827,11 @@ model FuelPumpMaintenance {
   id             String    @id @default(uuid())
   businessId     String
   pumpId         String
-  type           String    // REPAIR | SERVICE | CALIBRATION | INSPECTION | EMERGENCY
+  type           String // REPAIR | SERVICE | CALIBRATION | INSPECTION | EMERGENCY
   description    String
   technicianName String?
   costCents      Int       @default(0)
-  status         String    @default("COMPLETED")  // SCHEDULED | IN_PROGRESS | COMPLETED | CANCELLED
+  status         String    @default("COMPLETED") // SCHEDULED | IN_PROGRESS | COMPLETED | CANCELLED
   startedAt      DateTime  @default(now())
   completedAt    DateTime?
   notes          String?
@@ -2728,18 +2845,18 @@ model FuelPumpMaintenance {
 // ─── Pharmacy Enterprise Extensions ──────────────────────────────────────────
 
 model DrugCatalogue {
-  id           String   @id @default(uuid())
-  businessId   String
-  genericName  String
-  brandName    String?
-  strength     String?
-  dosageForm   String?
-  category     String?
-  scheduleClass String?
+  id                  String   @id @default(uuid())
+  businessId          String
+  genericName         String
+  brandName           String?
+  strength            String?
+  dosageForm          String?
+  category            String?
+  scheduleClass       String?
   defaultInstructions String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   @@index([businessId])
   @@index([genericName])
@@ -2748,18 +2865,18 @@ model DrugCatalogue {
 // ─── Cybercafe Enterprise Extensions ─────────────────────────────────────────
 
 model CyberStation {
-  id               String   @id @default(uuid())
+  id               String         @id @default(uuid())
   businessId       String
   storeId          String
   number           Int
-  label            String?  // e.g. "PC 1", "Gaming Rig A"
-  specs            String?  // e.g. "Intel i5, 16GB RAM, GTX 1650"
-  ratePerHourCents Int      @default(0)
-  stationType      String   @default("BROWSING")  // BROWSING | GAMING | WORKSTATION | PRINTING
-  status           String   @default("AVAILABLE")  // AVAILABLE | IN_USE | PAUSED | OFFLINE
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  label            String? // e.g. "PC 1", "Gaming Rig A"
+  specs            String? // e.g. "Intel i5, 16GB RAM, GTX 1650"
+  ratePerHourCents Int            @default(0)
+  stationType      String         @default("BROWSING") // BROWSING | GAMING | WORKSTATION | PRINTING
+  status           String         @default("AVAILABLE") // AVAILABLE | IN_USE | PAUSED | OFFLINE
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
   sessions         CyberSession[]
 
   @@unique([businessId, storeId, number])
@@ -2767,7 +2884,7 @@ model CyberStation {
 }
 
 model CyberSession {
-  id               String    @id @default(uuid())
+  id               String        @id @default(uuid())
   businessId       String
   storeId          String
   stationId        String
@@ -2776,22 +2893,22 @@ model CyberSession {
   customerPhone    String?
   packageId        String?
   timeLimitMinutes Int?
-  startedAt        DateTime  @default(now())
+  startedAt        DateTime      @default(now())
   pausedAt         DateTime?
-  pausedMinutes    Float     @default(0)
-  extendedMinutes  Float     @default(0)
+  pausedMinutes    Float         @default(0)
+  extendedMinutes  Float         @default(0)
   endedAt          DateTime?
   durationMinutes  Float?
   ratePerHourCents Int
-  printPagesCents  Int       @default(0)
-  extrasCents      Int       @default(0)
-  totalCents       Int       @default(0)
-  status           String    @default("ACTIVE")  // ACTIVE | PAUSED | COMPLETED | VOIDED
+  printPagesCents  Int           @default(0)
+  extrasCents      Int           @default(0)
+  totalCents       Int           @default(0)
+  status           String        @default("ACTIVE") // ACTIVE | PAUSED | COMPLETED | VOIDED
   paymentMethod    String?
   paymentRef       String?
   saleId           String?
   notes            String?
-  createdAt        DateTime  @default(now())
+  createdAt        DateTime      @default(now())
   station          CyberStation  @relation(fields: [stationId], references: [id])
   package          CyberPackage? @relation(fields: [packageId], references: [id])
 
@@ -2801,32 +2918,32 @@ model CyberSession {
 }
 
 model CyberPackage {
-  id              String   @id @default(uuid())
+  id              String         @id @default(uuid())
   businessId      String
   name            String
   durationMinutes Int
   priceCents      Int
   description     String?
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   sessions        CyberSession[]
 
   @@index([businessId])
 }
 
 model CyberRate {
-  id          String   @id @default(uuid())
-  businessId  String
-  storeId     String
-  service     String
-  unit        String   @default("per page") // per page, per hour, per item, flat
-  rateCents   Int      @default(0)
-  category    String   @default("PRINT") // PRINT | SCAN | BROWSE | GAME | OTHER
-  isActive    Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(uuid())
+  businessId String
+  storeId    String
+  service    String
+  unit       String   @default("per page") // per page, per hour, per item, flat
+  rateCents  Int      @default(0)
+  category   String   @default("PRINT") // PRINT | SCAN | BROWSE | GAME | OTHER
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([businessId, storeId])
 }
@@ -2867,7 +2984,7 @@ model ItemUOM {
 model SalesRoute {
   id           String        @id @default(uuid())
   businessId   String
-  branchId     String?       // Store id
+  branchId     String? // Store id
   name         String
   deliveryDays String        @default("[]") // JSON array: ["MON","WED","FRI"]
   driverUserId String?
@@ -2884,19 +3001,19 @@ model SalesRoute {
 }
 
 model DeliveryRun {
-  id           String            @id @default(uuid())
+  id           String             @id @default(uuid())
   businessId   String
   routeId      String
-  date         DateTime          @db.Date
+  date         DateTime           @db.Date
   driverUserId String?
-  status       String            @default("PLANNED") // PLANNED | IN_PROGRESS | COMPLETED | CANCELLED
+  status       String             @default("PLANNED") // PLANNED | IN_PROGRESS | COMPLETED | CANCELLED
   notes        String?
   startedAt    DateTime?
   completedAt  DateTime?
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  route        SalesRoute        @relation(fields: [routeId], references: [id])
-  driver       User?             @relation("DriverRuns", fields: [driverUserId], references: [id])
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  route        SalesRoute         @relation(fields: [routeId], references: [id])
+  driver       User?              @relation("DriverRuns", fields: [driverUserId], references: [id])
   orders       DeliveryRunOrder[]
   expenses     RouteExpense[]
 
@@ -2906,16 +3023,16 @@ model DeliveryRun {
 }
 
 model DeliveryRunOrder {
-  id            String        @id @default(uuid())
+  id            String         @id @default(uuid())
   deliveryRunId String
   fieldOrderId  String
-  sortOrder     Int           @default(0)
-  status        String        @default("PENDING") // PENDING | DELIVERED | PARTIAL | FAILED
+  sortOrder     Int            @default(0)
+  status        String         @default("PENDING") // PENDING | DELIVERED | PARTIAL | FAILED
   deliveredAt   DateTime?
   failureReason String?
-  createdAt     DateTime      @default(now())
-  deliveryRun   DeliveryRun   @relation(fields: [deliveryRunId], references: [id], onDelete: Cascade)
-  fieldOrder    FieldOrder    @relation(fields: [fieldOrderId], references: [id])
+  createdAt     DateTime       @default(now())
+  deliveryRun   DeliveryRun    @relation(fields: [deliveryRunId], references: [id], onDelete: Cascade)
+  fieldOrder    FieldOrder     @relation(fields: [fieldOrderId], references: [id])
   proof         DeliveryProof?
 
   @@unique([deliveryRunId, fieldOrderId])
@@ -2927,7 +3044,7 @@ model DeliveryProof {
   id                 String           @id @default(uuid())
   fieldOrderId       String
   deliveryRunOrderId String           @unique
-  signatureBase64    String?          // base64 canvas signature
+  signatureBase64    String? // base64 canvas signature
   receivedByName     String
   latitude           Float?
   longitude          Float?
@@ -2944,11 +3061,11 @@ model RouteExpense {
   id            String      @id @default(uuid())
   businessId    String
   deliveryRunId String
-  category      String      // FUEL | DRIVER_ALLOWANCE | FOOD | OTHER
+  category      String // FUEL | DRIVER_ALLOWANCE | FOOD | OTHER
   amountCents   Int
   description   String?
   receiptUrl    String?
-  recordedBy    String      // User.id
+  recordedBy    String // User.id
   createdAt     DateTime    @default(now())
   deliveryRun   DeliveryRun @relation(fields: [deliveryRunId], references: [id], onDelete: Cascade)
 
@@ -2957,38 +3074,38 @@ model RouteExpense {
 }
 
 model FieldOrder {
-  id                   String             @id @default(uuid())
-  offlineId            String             @unique
+  id                   String                  @id @default(uuid())
+  offlineId            String                  @unique
   businessId           String
   storeId              String?
-  orderNumber          String?            @unique
-  agentId              String             // User.id (SALES_AGENT)
+  orderNumber          String?                 @unique
+  agentId              String // User.id (SALES_AGENT)
   customerId           String
   routeId              String?
-  status               String             @default("DRAFT")
+  status               String                  @default("DRAFT")
   // DRAFT | SUBMITTED | CONFIRMED | PACKED | DISPATCHED | DELIVERED | INVOICED | CANCELLED
-  subtotalCents        Int                @default(0)
-  vatCents             Int                @default(0)
-  totalCents           Int                @default(0)
-  isSampleOrder        Boolean            @default(false)
+  subtotalCents        Int                     @default(0)
+  vatCents             Int                     @default(0)
+  totalCents           Int                     @default(0)
+  isSampleOrder        Boolean                 @default(false)
   notes                String?
   rejectionReason      String?
   expectedDeliveryDate DateTime?
-  paymentStatus        String             @default("UNPAID") // UNPAID | PARTIAL | PAID
-  paymentMethod        String?            // MPESA_STK | MPESA_PAYBILL
+  paymentStatus        String                  @default("UNPAID") // UNPAID | PARTIAL | PAID
+  paymentMethod        String? // MPESA_STK | MPESA_PAYBILL
   mpesaReference       String?
-  paidAmountCents      Int                @default(0)
+  paidAmountCents      Int                     @default(0)
   confirmedAt          DateTime?
   packedAt             DateTime?
   dispatchedAt         DateTime?
   deliveredAt          DateTime?
-  invoiceNumber        String?            // proforma receiptNumber after Generate Invoice
+  invoiceNumber        String? // proforma receiptNumber after Generate Invoice
   invoicedAt           DateTime?
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
-  agent                User               @relation("AgentOrders", fields: [agentId], references: [id])
-  customer             Customer           @relation(fields: [customerId], references: [id])
-  route                SalesRoute?        @relation(fields: [routeId], references: [id])
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  agent                User                    @relation("AgentOrders", fields: [agentId], references: [id])
+  customer             Customer                @relation(fields: [customerId], references: [id])
+  route                SalesRoute?             @relation(fields: [routeId], references: [id])
   items                FieldOrderItem[]
   deliveryRunOrders    DeliveryRunOrder[]
   proof                DeliveryProof[]
@@ -3011,9 +3128,9 @@ model FieldOrderPayment {
   fieldOrderId String
   businessId   String
   amountCents  Int
-  method       String     // CASH | MPESA | BANK | CHEQUE
+  method       String // CASH | MPESA | BANK | CHEQUE
   reference    String?
-  collectedBy  String     // User.id (SALES_AGENT)
+  collectedBy  String // User.id (SALES_AGENT)
   createdAt    DateTime   @default(now())
   fieldOrder   FieldOrder @relation(fields: [fieldOrderId], references: [id], onDelete: Cascade)
 
@@ -3022,43 +3139,43 @@ model FieldOrderPayment {
 }
 
 model FieldOrderItem {
-  id                  String     @id @default(uuid())
-  fieldOrderId        String
-  itemId              String?
-  itemName            String     // snapshot at time of order
-  itemSku             String?
-  quantity            Int
-  unitPriceCents      Int
-  totalCents          Int
-  isSample            Boolean    @default(false)
-  deliveredQuantity   Int        @default(0)
-  backOrderQuantity   Int        @default(0)
-  createdAt           DateTime   @default(now())
-  fieldOrder          FieldOrder @relation(fields: [fieldOrderId], references: [id], onDelete: Cascade)
+  id                String     @id @default(uuid())
+  fieldOrderId      String
+  itemId            String?
+  itemName          String // snapshot at time of order
+  itemSku           String?
+  quantity          Int
+  unitPriceCents    Int
+  totalCents        Int
+  isSample          Boolean    @default(false)
+  deliveredQuantity Int        @default(0)
+  backOrderQuantity Int        @default(0)
+  createdAt         DateTime   @default(now())
+  fieldOrder        FieldOrder @relation(fields: [fieldOrderId], references: [id], onDelete: Cascade)
 
   @@index([fieldOrderId])
   @@index([itemId])
 }
 
 model CreditApprovalRequest {
-  id                  String     @id @default(uuid())
+  id                  String      @id @default(uuid())
   businessId          String
   customerId          String
   fieldOrderId        String?
-  requestedBy         String     // User.id (agent)
+  requestedBy         String // User.id (agent)
   currentLimitCents   Int
   requestedLimitCents Int
-  orderTotalCents     Int        @default(0)
+  orderTotalCents     Int         @default(0)
   reason              String?
-  status              String     @default("PENDING") // PENDING | APPROVED | DECLINED
-  reviewedBy          String?    // User.id (manager/owner)
+  status              String      @default("PENDING") // PENDING | APPROVED | DECLINED
+  reviewedBy          String? // User.id (manager/owner)
   reviewedAt          DateTime?
   reviewNote          String?
-  createdAt           DateTime   @default(now())
-  customer            Customer   @relation(fields: [customerId], references: [id])
+  createdAt           DateTime    @default(now())
+  customer            Customer    @relation(fields: [customerId], references: [id])
   fieldOrder          FieldOrder? @relation(fields: [fieldOrderId], references: [id])
-  requestedByUser     User       @relation("CreditRequestedBy", fields: [requestedBy], references: [id])
-  reviewedByUser      User?      @relation("CreditReviewedBy", fields: [reviewedBy], references: [id])
+  requestedByUser     User        @relation("CreditRequestedBy", fields: [requestedBy], references: [id])
+  reviewedByUser      User?       @relation("CreditReviewedBy", fields: [reviewedBy], references: [id])
 
   @@index([businessId, status])
   @@index([customerId])
@@ -3066,35 +3183,35 @@ model CreditApprovalRequest {
 }
 
 model CustomerPortalSession {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   customerId   String
   phone        String
-  sessionToken String   @unique // hashed SHA-256
-  otpHash      String?  // hashed OTP for verification
+  sessionToken String    @unique // hashed SHA-256
+  otpHash      String? // hashed OTP for verification
   otpExpiresAt DateTime?
-  otpAttempts  Int      @default(0) // failed verifies against the current OTP
+  otpAttempts  Int       @default(0) // failed verifies against the current OTP
   otpSentAt    DateTime? // last time a code went out — enforces the resend cooldown
   expiresAt    DateTime
-  createdAt    DateTime @default(now())
-  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  customer     Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@index([customerId])
   @@index([phone])
 }
 
 model AgentVisit {
-  id           String     @id @default(uuid())
-  agentId      String     // User.id
+  id           String   @id @default(uuid())
+  agentId      String // User.id
   customerId   String
   businessId   String
   fieldOrderId String?
-  outcome      String     @default("VISITED") // VISITED | ORDERED | NO_ANSWER | DECLINED | FOLLOW_UP
+  outcome      String   @default("VISITED") // VISITED | ORDERED | NO_ANSWER | DECLINED | FOLLOW_UP
   notes        String?
   gpsLat       Float?
   gpsLng       Float?
-  visitedAt    DateTime   @default(now())
-  agent        User       @relation(fields: [agentId], references: [id])
-  customer     Customer   @relation(fields: [customerId], references: [id])
+  visitedAt    DateTime @default(now())
+  agent        User     @relation(fields: [agentId], references: [id])
+  customer     Customer @relation(fields: [customerId], references: [id])
 
   @@index([agentId])
   @@index([customerId])

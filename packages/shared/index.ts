@@ -535,6 +535,40 @@ export function moduleIncludedByMode(module: OptionalModule, posMode?: string | 
 }
 
 /** Parse the stored JSON list, ignoring anything that is not a known module. */
+// ─── BUSINESS KINDS (what the owner picks when signing up) ──────
+// Plain words for Kenyan trades, each mapped to the till (posMode) and add-on modules that fit it. The sign-up page
+// shows these; the server maps the choice. The owner can change either later in Settings.
+
+export interface BusinessKind {
+  id: string;
+  label: string;
+  hint: string;
+  posMode: string;
+  modules: OptionalModule[];
+}
+
+export const BUSINESS_KINDS: readonly BusinessKind[] = [
+  { id: 'DUKA', label: 'Shop / Duka', hint: 'General shop, boutique, electronics', posMode: 'RETAIL', modules: [] },
+  { id: 'SUPERMARKET', label: 'Supermarket', hint: 'Mini-mart, groceries, scale and scanner', posMode: 'SUPERMARKET', modules: [] },
+  { id: 'HARDWARE', label: 'Hardware', hint: 'Building materials, packs, quotations', posMode: 'RETAIL', modules: [] },
+  { id: 'RESTAURANT', label: 'Restaurant / Café', hint: 'Tables, kitchen display, split bills', posMode: 'HOSPITALITY', modules: [] },
+  { id: 'BAR', label: 'Bar / Club', hint: 'Bar tabs, quick orders', posMode: 'BAR_TAB', modules: [] },
+  { id: 'FAST_FOOD', label: 'Fast food', hint: 'Counter service, pay first', posMode: 'FAST_FOOD', modules: [] },
+  { id: 'HOTEL', label: 'Hotel / Lodge', hint: 'Rooms, bookings, restaurant', posMode: 'HOSPITALITY', modules: ['HOTEL'] },
+  { id: 'PHARMACY', label: 'Pharmacy / Chemist', hint: 'Prescriptions, batches, insurance', posMode: 'CLINIC', modules: [] },
+  { id: 'AGROVET', label: 'Agrovet', hint: 'Feeds by weight, batches and expiry', posMode: 'SUPERMARKET', modules: [] },
+  { id: 'FUEL', label: 'Petrol station', hint: 'Pumps, tanks, shifts, fleet', posMode: 'FUEL_PUMP', modules: [] },
+  { id: 'CYBER', label: 'Cyber café', hint: 'Timed stations, printing, services', posMode: 'CYBERCAFE', modules: [] },
+  { id: 'SALON', label: 'Salon / Barber / Spa', hint: 'Appointments, services, commissions', posMode: 'SALON', modules: [] },
+  { id: 'DISTRIBUTOR', label: 'Distributor / Wholesale', hint: 'Wholesale prices, field agents, deliveries', posMode: 'RETAIL', modules: [] },
+  { id: 'OTHER', label: 'Something else', hint: 'Start simple, add features later', posMode: 'RETAIL', modules: [] },
+];
+
+export function businessKind(id?: string | null): BusinessKind | undefined {
+  const key = String(id ?? '').trim().toUpperCase();
+  return BUSINESS_KINDS.find((k) => k.id === key);
+}
+
 export function parseEnabledModules(raw?: string | string[] | null): OptionalModule[] {
   let list: unknown = raw;
   if (typeof raw === 'string') {

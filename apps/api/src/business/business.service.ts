@@ -32,6 +32,8 @@ interface UpdateBusinessDto {
   enabledModules?: string[] | string;
   expiredItemPolicy?: string;
   expenseApprovalThresholdCents?: number;
+  /** Most a cashier may discount without a manager, percent (0-100). Null clears the limit. */
+  maxCashierDiscountPct?: number | null;
   expiryAlertDays?: number;
   exchangeRates?: string;    // JSON: { USD: 130.5, EUR: 141.2 }
   displayCurrencies?: string; // JSON: ["USD","EUR"]
@@ -164,6 +166,20 @@ export class BusinessService {
     for (const key of BusinessService.SETTINGS_FIELDS) {
       if (dto[key as keyof UpdateBusinessDto] !== undefined) {
         data[key] = dto[key as keyof UpdateBusinessDto];
+      }
+    }
+
+    // The cashier discount limit: a percentage, or null for none. Owners only, since it is a control over staff.
+    if (dto.maxCashierDiscountPct !== undefined) {
+      let pct: number | null = null;
+      if (dto.maxCashierDiscountPct !== null && (dto.maxCashierDiscountPct as unknown) !== '') {
+        pct = Number(dto.maxCashierDiscountPct);
+        if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new BadRequestException('The discount limit must be between 0 and 100%.');
+      }
+      // The settings form sends every field: only an actual change is the owner's alone.
+      if (pct !== (business.maxCashierDiscountPct ?? null)) {
+        if (actorRole && !['OWNER', 'ADMIN'].includes(actorRole)) throw new ForbiddenException('Only the owner can change the cashier discount limit.');
+        data.maxCashierDiscountPct = pct;
       }
     }
 

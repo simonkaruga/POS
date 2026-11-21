@@ -22,6 +22,10 @@ export const PRODUCT_FINISHED = '2';
 export const PRODUCT_SERVICE = '3';
 /** Registration type (code class 31). */
 export const REG_MANUAL = 'M';
+export const REG_AUTOMATIC = 'A';
+/** Purchase receipt type (code class 38): P purchase, R credit note after purchase. */
+export const PURCHASE_RECEIPT = 'P';
+export const PURCHASE_CREDIT_NOTE = 'R';
 
 /** Credit note reason (code class 32). */
 export const CREDIT_NOTE_REASON = {

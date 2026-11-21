@@ -5,6 +5,7 @@ import { intInRange } from '../common/validate';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { MpesaService } from './mpesa.service';
 import { ReconciliationService } from './reconciliation.service';
+import { SmsInboxService } from './sms-inbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard, Public } from '../auth/jwt-auth.guard';
 import { SkipSubscriptionCheck } from '../auth/subscription.guard';
@@ -18,7 +19,45 @@ export class PaymentsController {
     private mpesa: MpesaService,
     private reconciliation: ReconciliationService,
     private prisma: PrismaService,
+    private smsInbox: SmsInboxService,
   ) {}
+
+  // ─── Pochi la Biashara: the SMS inbox ───────────────────────────────────────
+
+  /**
+   * Where the Pochi phone's SMS-forwarder app posts M-PESA messages. Public: the long secret in the address is the
+   * credential. Always 200 for a known address, so the forwarder does not retry; 400 for an unknown one.
+   */
+  @Public()
+  @SkipSubscriptionCheck()
+  @Throttle({ default: { limit: 120, ttl: 60000 } })
+  @Post('sms/:token')
+  async smsInboxReceive(@Param('token') token: string, @Body() body: unknown, @Query('from') from?: string) {
+    const outcome = await this.smsInbox.receive(token, body, from ?? null);
+    if (!outcome) throw new BadRequestException('Unknown inbox address');
+    return outcome;
+  }
+
+  @Get('sms-inbox')
+  smsInboxSettings(@Req() req: Request & { user: AuthUser }) {
+    return this.smsInbox.settings(req.user.businessId);
+  }
+
+  @Post('sms-inbox/rotate')
+  smsInboxRotate(@Req() req: Request & { user: AuthUser }) {
+    return this.smsInbox.rotate(req.user.businessId);
+  }
+
+  @Delete('sms-inbox')
+  smsInboxDisable(@Req() req: Request & { user: AuthUser }) {
+    return this.smsInbox.disable(req.user.businessId);
+  }
+
+  /** Pochi payments that arrived lately, for the till to match a sale to. */
+  @Get('pochi/recent')
+  pochiRecent(@Req() req: Request & { user: AuthUser }) {
+    return this.smsInbox.recent(req.user.businessId);
+  }
 
   @Post('mpesa/stk-push')
   @UseGuards(JwtAuthGuard)
@@ -37,7 +76,9 @@ export class PaymentsController {
     return this.mpesa.querySTKStatus(checkoutRequestId);
   }
 
-  /** Safaricom calls this endpoint after payment attempt */
+  /** Safaricom calls this endpoint after payment attempt. Public: Safaricom has no login (it got 401 before). */
+  @Public()
+  @SkipSubscriptionCheck()
   @Post('mpesa/callback')
   async mpesaCallback(@Body() body: unknown) {
     await this.mpesa.handleCallback(body);
@@ -321,12 +362,16 @@ export class PaymentsController {
   // ─── M-Pesa C2B (Paybill/Till incoming payments) ─────────────────────────────
 
   /** Safaricom calls this to validate a payment — always approve */
+  @Public()
+  @SkipSubscriptionCheck()
   @Post('mpesa/c2b/validate')
   c2bValidate() {
     return { ResultCode: 0, ResultDesc: 'Accepted' };
   }
 
-  /** Safaricom calls this when a payment is confirmed */
+  /** Safaricom calls this when a payment is confirmed. Public: it got 401 before, so Till/Paybill payments never arrived. */
+  @Public()
+  @SkipSubscriptionCheck()
   @Post('mpesa/c2b/confirm')
   async c2bConfirm(@Body() body: Record<string, unknown>, @Query('businessId') businessId: string) {
     if (!businessId) return { ResultCode: 0, ResultDesc: 'No businessId' };

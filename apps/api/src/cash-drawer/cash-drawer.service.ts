@@ -104,11 +104,14 @@ export class CashDrawerService {
       expectedBalanceCents?: number;
       notes?: string;
     },
+    businessId: string,
   ) {
     const existing = await this.prisma.cashDrawerSession.findUnique({
       where: { id: sessionId },
     });
-    if (!existing) throw new NotFoundException('Cash drawer session not found');
+    // Another business's session is "not found". PrismaService already scopes by-id reads to the request's tenant; this
+    // check keeps that true when the service is called outside a request (jobs, tests).
+    if (!existing || existing.businessId !== businessId) throw new NotFoundException('Cash drawer session not found');
     if (existing.status === 'CLOSED') {
       throw new BadRequestException('This session is already closed');
     }
@@ -145,19 +148,19 @@ export class CashDrawerService {
     return { ...session, summary };
   }
 
-  async getCurrentSession(cashierId: string, storeId: string) {
+  async getCurrentSession(cashierId: string, storeId: string, businessId: string) {
     if (!cashierId?.trim() || !storeId?.trim()) return null;
     return this.prisma.cashDrawerSession.findFirst({
-      where: { cashierId, storeId, status: 'OPEN' },
+      where: { businessId, cashierId, storeId, status: 'OPEN' },
       orderBy: { openedAt: 'desc' },
     });
   }
 
-  async getSessionSummary(sessionId: string) {
+  async getSessionSummary(sessionId: string, businessId: string) {
     const session = await this.prisma.cashDrawerSession.findUnique({
       where: { id: sessionId },
     });
-    if (!session) throw new NotFoundException('Cash drawer session not found');
+    if (!session || session.businessId !== businessId) throw new NotFoundException('Cash drawer session not found');
 
     const summary = await this.buildSummary(session);
     // Flattened alongside `summary` so both the drawer screen and the X-report

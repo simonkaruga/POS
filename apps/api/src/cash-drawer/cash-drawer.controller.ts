@@ -48,16 +48,18 @@ export class CashDrawerController {
       expectedBalanceCents?: number;
       notes?: string;
     },
+    @Req() req: Request & { user: AuthUser },
   ) {
-    return this.cashDrawerService.closeSession(id, data);
+    return this.cashDrawerService.closeSession(id, data, req.user.businessId);
   }
 
   @Get('current/:cashierId/:storeId')
   async getCurrentSession(
     @Param('cashierId') cashierId: string,
     @Param('storeId') storeId: string,
+    @Req() req: Request & { user: AuthUser },
   ) {
-    return this.cashDrawerService.getCurrentSession(cashierId, storeId);
+    return this.cashDrawerService.getCurrentSession(cashierId, storeId, req.user.businessId);
   }
 
   @Get('active-sessions')
@@ -69,7 +71,7 @@ export class CashDrawerController {
   }
 
   @Get(':id/summary')
-  async getSessionSummary(@Param('id') id: string) {
-    return this.cashDrawerService.getSessionSummary(id);
+  async getSessionSummary(@Param('id') id: string, @Req() req: Request & { user: AuthUser }) {
+    return this.cashDrawerService.getSessionSummary(id, req.user.businessId);
   }
 }

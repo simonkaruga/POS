@@ -29,6 +29,8 @@ interface RegisterDto {
   password: string;
   businessName: string;
   affiliateCode?: string;
+  /** What kind of business it is: one of BUSINESS_KINDS (DUKA, PHARMACY, HOTEL...). */
+  businessKind?: string;
 }
 
 @SkipSubscriptionCheck()
@@ -245,7 +247,7 @@ export class AuthController {
   @Public()
   @SkipThrottle()
   @Post('google/register')
-  async googleRegister(@Body() body: { accessToken: string; businessName: string }) {
+  async googleRegister(@Body() body: { accessToken: string; businessName: string; businessKind?: string }) {
     if (!body.businessName?.trim()) throw new UnauthorizedException('Business name is required');
     const res = await fetch(
       `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${body.accessToken}`,
@@ -263,6 +265,7 @@ export class AuthController {
       name: profile.name ?? 'Google User',
       avatarUrl: profile.picture ?? null,
       businessName: body.businessName.trim(),
+      businessKind: body.businessKind,
     });
   }
 

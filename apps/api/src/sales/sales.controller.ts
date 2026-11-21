@@ -20,13 +20,16 @@ interface CheckoutDto {
   type: SaleType;
   priceLevel: PriceLevel;
   customerId?: string;
-  items: Array<{ itemId: string; quantity: number }>;
+  /** Per line: the item, quantity (in packs when uomId is given), and optionally a line discount or a price change. */
+  items: Array<{ itemId: string; quantity: number; uomId?: string; unitPriceCents?: number; discountPercent?: number }>;
   payments: Array<{ method: string; amountCents: number; reference?: string }>;
   discountCents?: number;
   promotionId?: string;
   serviceChargeCents?: number;
   tipCents?: number;
   orderId?: string; // hospitality order — if provided, close it and free the table
+  /** Approves a price change, or a discount above the cashier limit. Verified on the server. */
+  managerPin?: string;
 }
 
 interface VoidDto {
@@ -65,6 +68,8 @@ export class SalesController {
       serviceChargeCents: dto.serviceChargeCents,
       tipCents: dto.tipCents,
       orderId: dto.orderId,
+      actorRole: req.user.role,
+      managerPin: dto.managerPin,
     });
   }
 

@@ -883,7 +883,8 @@ export class ReportsService {
     });
 
     const rows = creditSales.map((sale) => {
-      const paidCents = sale.payments.reduce((s, p) => s + p.amountCents, 0);
+      // A CREDIT tender line is the amount put on account, not a payment; counting it hid till credit sales from aging.
+      const paidCents = sale.payments.filter((p) => p.method !== 'CREDIT').reduce((s, p) => s + p.amountCents, 0);
       const outstandingCents = sale.totalCents - paidCents;
       const daysSince = Math.floor((Date.now() - sale.createdAt.getTime()) / (1000 * 60 * 60 * 24));
       return {
