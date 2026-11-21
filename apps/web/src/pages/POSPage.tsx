@@ -1,4 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { toCheckoutLines, needsManagerApproval, type CheckoutLine } from '../lib/checkoutLines';
+import { useDialog } from '../components/Dialog';
 import { computeTaxes } from '@pos/shared';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -36,12 +38,14 @@ interface SalePayload {
   type: 'NORMAL' | 'CREDIT';
   priceLevel: PriceLevel;
   customerId?: string;
-  items: Array<{ itemId: string; quantity: number }>;
+  items: CheckoutLine[];
   payments: Array<{ method: string; amountCents: number; reference?: string; roomNumber?: string }>;
   discountCents?: number;
   promotionId?: string;
   serviceChargeCents?: number;
   tipCents?: number;
+  /** A manager PIN approving a price change or a large discount; the server checks it. */
+  managerPin?: string;
 }
 
 interface Promotion {
@@ -465,6 +469,9 @@ export default function POSPage() {
   // ─── Checkout ─────────────────────────────────────────────────────────────
 
   const attemptKeys = useRef(createAttemptKeys());
+  // A manager PIN given for this sale (a price change, or a discount above the cashier limit), sent with the checkout.
+  const approvalPin = useRef<string | undefined>(undefined);
+  const { prompt } = useDialog();
 
   const checkoutMutation = useMutation<SaleResult, Error, Array<{ method: string; amountCents: number; reference?: string }>>({
     // Run even with no connection. TanStack Query's default ('online') PAUSES a mutation while the browser is offline,
@@ -472,6 +479,15 @@ export default function POSPage() {
     // never reached. The sale then went out as a plain request after reconnect, with no OFF- receipt and nothing in
     // the offline-sales panel. submitSaleOrQueue decides what to do with no connection, so it has to run.
     networkMode: 'always',
+    // The server prices the sale and asks for a manager when a cashier changed a price or went past the discount
+    // limit: ask for the PIN and send the sale again.
+    onError: async (err, payments) => {
+      if (!needsManagerApproval(err)) return;
+      const pin = await prompt({ title: 'Manager approval needed', message: err instanceof Error ? err.message : undefined, placeholder: 'Manager PIN', inputType: 'password', confirmLabel: 'Approve' });
+      if (!pin) return;
+      approvalPin.current = pin;
+      checkoutMutation.mutate(payments);
+    },
     mutationFn: async (payments) => {
       const isCredit = payments.some((p) => p.method === 'CREDIT');
       const payload: SalePayload = {
@@ -481,11 +497,12 @@ export default function POSPage() {
         type: isCredit ? 'CREDIT' : 'NORMAL',
         priceLevel,
         customerId: customerId ?? undefined,
-        items: cart.map((i) => ({ itemId: i.id, quantity: i.quantity })),
+        items: toCheckoutLines(cart),
         payments,
         serviceChargeCents,
         ...(tipCents > 0 && { tipCents }),
         ...(totalDiscountCents > 0 && { discountCents: totalDiscountCents, promotionId: appliedPromotion?.id }),
+        ...(approvalPin.current && { managerPin: approvalPin.current }),
       };
       payload.offlineId = attemptKeys.current.keyFor(
         JSON.stringify([payload.items, payload.payments, payload.type, payload.customerId, payload.discountCents, payload.serviceChargeCents, payload.tipCents]),
@@ -506,15 +523,14 @@ export default function POSPage() {
     },
     onSuccess: (result) => {
       attemptKeys.current.reset();
+      approvalPin.current = undefined;
       const offline = result.queued === true;
       if (offline) {
         toast.info(`Sale saved offline as ${result.receiptNumber}. It uploads by itself when the connection is back.`, { duration: 9000 });
       }
 
-      const gcPayment = (checkoutMutation.variables ?? []).find((p) => p.method === 'GIFT_CARD');
-      if (gcPayment?.reference) {
-        void api.post(`/gift-cards/${gcPayment.reference}/redeem`, { amountCents: gcPayment.amountCents, saleId: result.id });
-      }
+      // Gift cards are debited by the server inside the sale itself (it used to be a separate call made here afterwards,
+      // whose failures were ignored, so an empty or already-spent card could pay for goods).
       if (customerId) {
         void qc.invalidateQueries({ queryKey: ['loyalty-customer', customerId] });
       }
@@ -666,7 +682,10 @@ export default function POSPage() {
           const msg = tareGrams > 0 ? `Scanned: ${hit.name} — Net: ${netKg} kg (tare: ${(tareGrams / 1000).toFixed(3)} kg deducted)` : `Scanned: ${hit.name} — ${netKg} kg`;
           setBarcodeToast(msg); setTimeout(() => setBarcodeToast(null), 3500);
         } else if (gs1.priceCents !== null) {
-          addWeightedToCart(hit, 0, gs1.priceCents);
+          // A price label: the weight is what that price buys at the price per kg. It used to add a line of 0 kg and
+          // KES 0, which the server refused.
+          const perKg = hit.retailPriceCents || 1;
+          addWeightedToCart(hit, Math.round((gs1.priceCents / perKg) * 1000));
           setBarcodeToast(`Scanned: ${hit.name} — KES ${(gs1.priceCents / 100).toFixed(2)}`);
           setTimeout(() => setBarcodeToast(null), 3500);
         }
@@ -1151,7 +1170,7 @@ export default function POSPage() {
           item={priceOverrideItem}
           userRole={user?.role}
           businessId={businessId}
-          onApply={(itemId, priceCents) => { updateUnitPrice(itemId, priceCents); setPriceOverrideItem(null); }}
+          onApply={(itemId, priceCents, pin) => { if (pin) approvalPin.current = pin; updateUnitPrice(itemId, priceCents); setPriceOverrideItem(null); }}
           onCancel={() => setPriceOverrideItem(null)}
         />
       )}

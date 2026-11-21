@@ -12,6 +12,7 @@ import { useAuthStore } from '../stores/auth';
 import { useKdsRealtime } from '../lib/useKdsRealtime';
 import { printKOTDirect, type KOTPrinterConfig, type KOTData } from '../lib/printer';
 import { toastKotFailure } from '../lib/kotPrintFeedback';
+import { describeLoadError } from '../components/ui';
 
 interface KOTItem {
   id: string;
@@ -276,7 +277,7 @@ export default function KDSPage() {
   });
   const tablePrefix = bizSettings?.tablePrefix ?? 'T';
 
-  const { data: orders = [], isFetching } = useQuery<KDSOrder[]>({
+  const { data: orders = [], isFetching, error: ordersError } = useQuery<KDSOrder[]>({
     queryKey: ['kds-orders', storeId],
     queryFn: () => api.get<KDSOrder[]>(`/hospitality/kds/orders?storeId=${storeId}`),
     enabled: !!storeId,
@@ -469,7 +470,15 @@ export default function KDSPage() {
 
       {/* KOT Grid */}
       <div className="flex-1 overflow-y-auto p-3 md:p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {visible.length === 0 ? (
+        {ordersError && orders.length === 0 ? (
+          // A failed load used to read "All clear!", so a kitchen whose screen could not reach the server saw no tickets
+          // and no warning.
+          <div role="alert" className="flex flex-col items-center justify-center h-full text-center px-4">
+            <AlertTriangle className="w-16 h-16 mb-4 text-amber-500" />
+            <p className="text-xl font-medium text-slate-100">{describeLoadError(ordersError).title}</p>
+            <p className="text-sm text-slate-400 mt-1 max-w-md">{describeLoadError(ordersError).hint}</p>
+          </div>
+        ) : visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-slate-400">
             <CheckCircle className="w-16 h-16 mb-4 text-green-600" />
             <p className="text-xl font-medium">All clear!</p>

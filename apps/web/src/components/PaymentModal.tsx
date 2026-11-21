@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, LayoutGrid, Delete, DollarSign, SmartphoneNfc, QrCode, Smartphone, CreditCard, Scissors, AlertCircle, Loader2, CheckCircle, Gift, BedDouble, Building2, Camera, Nfc, Terminal, BookOpen } from 'lucide-react';
+import { X, LayoutGrid, Delete, DollarSign, SmartphoneNfc, QrCode, Smartphone, CreditCard, Scissors, AlertCircle, Loader2, CheckCircle, Gift, BedDouble, Building2, Camera, Nfc, Terminal, BookOpen, Wallet } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { api } from '../lib/api';
 import IncomingPaymentsPanel from './pos/IncomingPaymentsPanel';
+import PochiPanel from './pos/PochiPanel';
 import { PaymentMethodPicker } from './pos/PaymentMethodPicker';
 import { IconButton, PaidCheck } from './ui';
 import { NFCPaymentReader } from '../lib/nfc';
@@ -16,7 +17,7 @@ function formatKES(cents: number): string {
   })}`;
 }
 
-type PaymentMethod = 'CASH' | 'MPESA_STK' | 'MPESA_QR' | 'MPESA_C2B' | 'SPLIT' | 'GIFT_CARD' | 'ROOM_CHARGE' | 'CARD' | 'BANK_TRANSFER' | 'NFC' | 'CARD_TERMINAL' | 'CREDIT';
+type PaymentMethod = 'CASH' | 'MPESA_STK' | 'MPESA_QR' | 'MPESA_C2B' | 'MPESA_POCHI' | 'SPLIT' | 'GIFT_CARD' | 'ROOM_CHARGE' | 'CARD' | 'BANK_TRANSFER' | 'NFC' | 'CARD_TERMINAL' | 'CREDIT';
 
 interface GiftCard {
   code: string;
@@ -452,6 +453,7 @@ export default function PaymentModal({
       methods: [
         { id: 'MPESA_STK', label: 'STK Push', Icon: Smartphone },
         { id: 'MPESA_C2B', label: 'Paybill', Icon: Smartphone },
+        { id: 'MPESA_POCHI', label: 'Pochi', Icon: Wallet },
         { id: 'MPESA_QR', label: 'QR Code', Icon: QrCode },
       ],
     },
@@ -1295,6 +1297,15 @@ export default function PaymentModal({
                 />
               )}
             </div>
+          )}
+
+          {/* ── POCHI LA BIASHARA (confirmed from M-PESA's SMS; see Settings, SMS inbox) ── */}
+          {method === 'MPESA_POCHI' && (
+            <PochiPanel
+              totalCents={totalCents}
+              isProcessing={isProcessing}
+              onConfirm={(code) => onComplete([{ method: 'MPESA_POCHI', amountCents: totalCents, reference: code }])}
+            />
           )}
 
           {/* ── BANK TRANSFER ── */}

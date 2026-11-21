@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, Plus, Bell, X, Loader2, RefreshCw, Clock } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/auth';
+import { ErrorState } from '../components/ui';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,7 +79,7 @@ export default function WaitlistPage() {
 
   // ─── Queries ──────────────────────────────────────────────────────────────
 
-  const { data: entries = [], isLoading, refetch } = useQuery<WaitlistEntry[]>({
+  const { data: entries = [], isLoading, error: entriesError, refetch } = useQuery<WaitlistEntry[]>({
     queryKey: ['waitlist', businessId, storeId, statusFilter],
     queryFn: () => {
       const params = new URLSearchParams({ businessId, storeId });
@@ -177,6 +178,8 @@ export default function WaitlistPage() {
         <div className="flex justify-center py-16">
           <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
         </div>
+      ) : entriesError && entries.length === 0 ? (
+        <ErrorState error={entriesError} subject="waitlist" onRetry={() => void refetch()} />
       ) : entries.length === 0 ? (
         <div className="text-center py-16 text-gray-400 dark:text-gray-500">
           <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />

@@ -9,6 +9,7 @@ import Layout from './components/Layout';
 import PrintBridge from './components/PrintBridge';
 import { DialogProvider } from './components/Dialog';
 import LocalServerGate from './components/LocalServerGate';
+import { markDeviceUsed } from './lib/landingGate';
 
 // Lazy load all pages for code-splitting
 const POSPage = lazy(() => import('./pages/POSRouterPage'));
@@ -18,6 +19,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const CustomersPage = lazy(() => import('./pages/CustomersPage'));
 const ExpensesPage = lazy(() => import('./pages/ExpensesPage'));
 const SuppliersPage = lazy(() => import('./pages/SuppliersPage'));
+const SupplierInvoicesPage = lazy(() => import('./pages/SupplierInvoicesPage'));
 const HRPage = lazy(() => import('./pages/HRPage'));
 const CashDrawerPage = lazy(() => import('./pages/CashDrawerPage'));
 const HospitalityPage = lazy(() => import('./pages/HospitalityPage'));
@@ -214,6 +216,11 @@ export default function App() {
     if (isAuthenticated) void refreshUser();
   }, [isAuthenticated, refreshUser]);
 
+  // Once anyone signs in here, this device opens on sign-in from then on, never on the public landing page.
+  useEffect(() => {
+    if (isAuthenticated) markDeviceUsed();
+  }, [isAuthenticated]);
+
   // Wait until Tauri env is detected AND (if Tauri) setup config is verified
   if (!ready || (isTauri && !tauriSetupVerified)) {
     return <div className="min-h-screen bg-slate-900" />;
@@ -341,6 +348,7 @@ export default function App() {
               <Route path="/recipe" element={<RecipeManagementPage />} />
               <Route path="/bundle" element={<BundleManagementPage />} />
               <Route path="/suppliers" element={<SuppliersPage />} />
+              <Route path="/supplier-invoices" element={<SupplierInvoicesPage />} />
               <Route path="/cash-drawer" element={<CashDrawerPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/reports" element={<ReportsPage />} />

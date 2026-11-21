@@ -1,4 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { toCheckoutLines, needsManagerApproval, type CheckoutLine } from '../lib/checkoutLines';
+import { useDialog } from '../components/Dialog';
 import { computeTaxes } from '@pos/shared';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -34,7 +36,8 @@ interface SalePayload {
   type: 'NORMAL' | 'CREDIT';
   priceLevel: PriceLevel;
   customerId?: string;
-  items: Array<{ itemId: string; quantity: number }>;
+  items: CheckoutLine[];
+  managerPin?: string;
   payments: Array<{ method: string; amountCents: number; reference?: string }>;
   discountCents?: number;
   promotionId?: string;
@@ -340,6 +343,8 @@ export default function SupermarketPOSPage() {
   // ─── Checkout ────────────────────────────────────────────────
 
   const attemptKeys = useRef(createAttemptKeys());
+  const approvalPin = useRef<string | undefined>(undefined);
+  const { prompt } = useDialog();
 
   const checkoutMutation = useMutation<SaleResult, Error, Array<{ method: string; amountCents: number; reference?: string }>>({
     // Run even with no connection. TanStack Query's default ('online') PAUSES a mutation while the browser is offline,
@@ -347,6 +352,13 @@ export default function SupermarketPOSPage() {
     // never reached. The sale then went out as a plain request after reconnect, with no OFF- receipt and nothing in
     // the offline-sales panel. submitSaleOrQueue decides what to do with no connection, so it has to run.
     networkMode: 'always',
+    onError: async (err, payments) => {
+      if (!needsManagerApproval(err)) return;
+      const pin = await prompt({ title: 'Manager approval needed', message: err instanceof Error ? err.message : undefined, placeholder: 'Manager PIN', inputType: 'password', confirmLabel: 'Approve' });
+      if (!pin) return;
+      approvalPin.current = pin;
+      checkoutMutation.mutate(payments);
+    },
     mutationFn: async (payments) => {
       const isCredit = payments.some((p) => p.method === 'CREDIT');
       const payload: SalePayload = {
@@ -356,10 +368,11 @@ export default function SupermarketPOSPage() {
         type: isCredit ? 'CREDIT' : 'NORMAL',
         priceLevel,
         customerId: customerId ?? undefined,
-        items: cart.map((i) => ({ itemId: i.id, quantity: i.quantity })),
+        items: toCheckoutLines(cart),
         payments,
         serviceChargeCents: 0,
         ...(totalDiscountCents > 0 && { discountCents: totalDiscountCents, promotionId: appliedPromotion?.id }),
+        ...(approvalPin.current && { managerPin: approvalPin.current }),
       };
       payload.offlineId = attemptKeys.current.keyFor(
         JSON.stringify([payload.items, payload.payments, payload.type, payload.customerId, payload.discountCents, payload.serviceChargeCents]),
@@ -379,6 +392,7 @@ export default function SupermarketPOSPage() {
         : outcome.result;
     },
     onSuccess: (result) => {
+      approvalPin.current = undefined;
       attemptKeys.current.reset();
       const offline = result.queued === true;
       if (offline) {
@@ -411,10 +425,8 @@ export default function SupermarketPOSPage() {
         }, 4000);
       } catch { /* BroadcastChannel not supported */ }
 
-      const gcPayment = (checkoutMutation.variables ?? []).find((p) => p.method === 'GIFT_CARD');
-      if (gcPayment?.reference) {
-        void api.post(`/gift-cards/${gcPayment.reference}/redeem`, { amountCents: gcPayment.amountCents, saleId: result.id });
-      }
+      // Gift cards are debited by the server inside the sale itself (it used to be a separate call made here afterwards,
+      // whose failures were ignored, so an empty or already-spent card could pay for goods).
 
       if (customerId) {
         void qc.invalidateQueries({ queryKey: ['loyalty-customer', customerId] });

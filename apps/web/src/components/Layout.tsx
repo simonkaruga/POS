@@ -10,6 +10,7 @@ import {
   Link2, FileText, Clock, Send, Shield, Tablet, Fingerprint,
   ClipboardList, MapPin, Store, Zap, Building2, PanelLeftClose, PanelLeftOpen,
   ShoppingBag, HardDrive, KeyRound,
+  FileCheck2,
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { readLastKnown, writeLastKnown } from '../lib/lastKnown';
@@ -106,6 +107,7 @@ const NAV_GROUPS: NavGroupWithBusinessTypes[] = [
       { to: '/recipe', icon: ChefHat, label: 'Recipes / BOM', businessTypes: ['HOSPITALITY', 'FAST_FOOD'] },
       { to: '/bundle', icon: Box, label: 'Bundles / Kits' },
       { to: '/suppliers', icon: Truck, label: 'Suppliers & POs' },
+      { to: '/supplier-invoices', icon: FileCheck2, label: 'Supplier eTIMS Invoices' },
       { to: '/rfq', icon: Send, label: 'RFQ', roles: ['OWNER', 'MANAGER'] },
       { to: '/transfers', icon: ArrowRightLeft, label: 'Stock Transfers' },
       { to: '/stocktake', icon: CheckCircle2, label: 'Stocktake' },

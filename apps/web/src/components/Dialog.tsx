@@ -35,7 +35,7 @@ interface PromptOptions {
   defaultValue?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  inputType?: 'text' | 'textarea';
+  inputType?: 'text' | 'textarea' | 'password';
 }
 
 interface DialogContextValue {
@@ -185,7 +185,9 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
               ) : (
                 <input
                   ref={inputRef as React.RefObject<HTMLInputElement>}
-                  type="text"
+                  type={promptState.inputType === 'password' ? 'password' : 'text'}
+                  inputMode={promptState.inputType === 'password' ? 'numeric' : undefined}
+                  autoComplete={promptState.inputType === 'password' ? 'off' : undefined}
                   value={inputValue}
                   onChange={e => setInputValue(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') resolvePrompt(inputValue || null); if (e.key === 'Escape') resolvePrompt(null); }}

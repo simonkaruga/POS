@@ -19,6 +19,7 @@ export const routeLoaders: Record<string, () => Promise<unknown>> = {
   '/recipe': () => import('../pages/RecipeManagementPage'),
   '/bundle': () => import('../pages/BundleManagementPage'),
   '/suppliers': () => import('../pages/SuppliersPage'),
+  '/supplier-invoices': () => import('../pages/SupplierInvoicesPage'),
   '/cash-drawer': () => import('../pages/CashDrawerPage'),
   '/expenses': () => import('../pages/ExpensesPage'),
   '/reports': () => import('../pages/ReportsPage'),

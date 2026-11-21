@@ -25,7 +25,7 @@ import { Colors } from '../constants/theme';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type PaymentMethod = 'CASH' | 'MPESA_STK' | 'MPESA_MANUAL' | 'CARD' | 'BANK_TRANSFER' | 'GIFT_CARD' | 'CREDIT' | 'SPLIT';
+type PaymentMethod = 'CASH' | 'MPESA_STK' | 'MPESA_MANUAL' | 'MPESA_POCHI' | 'CARD' | 'BANK_TRANSFER' | 'GIFT_CARD' | 'CREDIT' | 'SPLIT';
 type StkStatus = 'idle' | 'sending' | 'waiting' | 'paid' | 'failed';
 
 interface SaleResult { id: string; receiptNumber: string; totalCents: number; }
@@ -47,6 +47,7 @@ const PAYMENT_METHODS: Array<{ key: PaymentMethod; label: string; icon: string; 
   { key: 'CASH',         label: 'Cash',       icon: 'cash-outline',           color: Colors.success },
   { key: 'MPESA_STK',    label: 'M-Pesa STK', icon: 'phone-portrait-outline', color: '#00A651' },
   { key: 'MPESA_MANUAL', label: 'M-Pesa Code',icon: 'chatbubble-outline',     color: '#00A651' },
+  { key: 'MPESA_POCHI',  label: 'Pochi',      icon: 'wallet-outline',         color: '#00A651' },
   { key: 'CARD',         label: 'Card',        icon: 'card-outline',           color: Colors.indigo },
   { key: 'BANK_TRANSFER',label: 'Bank',        icon: 'business-outline',       color: Colors.primary },
   { key: 'GIFT_CARD',    label: 'Gift Card',   icon: 'gift-outline',           color: '#7C3AED' },
@@ -465,6 +466,13 @@ export default function PaymentScreen() {
 
   // ── UI state ────────────────────────────────────────────────────────────────
   const [payMethod, setPayMethod] = useState<PaymentMethod>('CASH');
+  // Pochi payments M-PESA's SMS has confirmed lately (empty when the business has no SMS inbox).
+  const { data: pochiArrivals = [] } = useQuery<Array<{ code: string; amountCents: number; customerName: string; status: string }>>({
+    queryKey: ['pochi-recent'],
+    queryFn: () => mobileApi.get('/payments/pochi/recent'),
+    refetchInterval: payMethod === 'MPESA_POCHI' ? 4000 : false,
+    enabled: payMethod === 'MPESA_POCHI',
+  });
   const [amountTendered, setAmountTendered] = useState('');
   const [mpesaRef, setMpesaRef] = useState('');
   const [bankRef, setBankRef] = useState('');
@@ -536,7 +544,7 @@ export default function PaymentScreen() {
       if (card  > 0) p.push({ method: 'CARD',  amountCents: card });
       return p;
     }
-    if (payMethod === 'MPESA_MANUAL' && !mpesaRef.trim()) {
+    if ((payMethod === 'MPESA_MANUAL' || payMethod === 'MPESA_POCHI') && !mpesaRef.trim()) {
       Alert.alert('Required', 'Please enter the M-Pesa transaction code.');
       return null;
     }
@@ -552,7 +560,7 @@ export default function PaymentScreen() {
       method: payMethod === 'MPESA_MANUAL' ? 'MPESA' : payMethod,
       amountCents: totalAfterDiscount,
     };
-    if (payMethod === 'MPESA_MANUAL') p.reference = mpesaRef.trim();
+    if (payMethod === 'MPESA_MANUAL' || payMethod === 'MPESA_POCHI') p.reference = mpesaRef.trim().toUpperCase();
     if (payMethod === 'BANK_TRANSFER') p.reference = bankRef.trim();
     return [p];
   }
@@ -894,6 +902,31 @@ export default function PaymentScreen() {
                   placeholderTextColor={Colors.textSecondary} />
               </View>
               <Text style={styles.fieldHint}>Ask customer for the M-Pesa SMS confirmation code.</Text>
+            </View>
+          )}
+
+          {/* ── POCHI LA BIASHARA: checked by the server against M-PESA's SMS (Settings, SMS inbox, on the web) ── */}
+          {payMethod === 'MPESA_POCHI' && (
+            <View style={styles.card}>
+              {pochiArrivals.filter((a) => a.status === 'PENDING' || a.status === 'SUSPECT').slice(0, 6).map((a) => (
+                <TouchableOpacity key={a.code} onPress={() => setMpesaRef(a.code)} accessibilityRole="button"
+                  style={{ padding: 10, borderRadius: 10, borderWidth: 1, marginBottom: 8, borderColor: a.status === 'SUSPECT' ? '#FCA5A5' : mpesaRef.toUpperCase() === a.code ? '#00A651' : '#E5E7EB', backgroundColor: a.status === 'SUSPECT' ? '#FEF2F2' : '#FFFFFF' }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontWeight: '700', color: '#111827' }}>{a.customerName}</Text>
+                    <Text style={{ fontWeight: '700', color: a.amountCents === totalAfterDiscount ? '#047857' : '#111827' }}>{formatKES(a.amountCents)}</Text>
+                  </View>
+                  <Text style={{ fontSize: 12, color: '#6B7280' }}>{a.code}</Text>
+                  {a.status === 'SUSPECT' && <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C' }}>Not sent by M-PESA. Do not accept.</Text>}
+                </TouchableOpacity>
+              ))}
+              <Text style={styles.fieldLabel}>M-Pesa code from the Pochi message *</Text>
+              <View style={styles.inputWrapper}>
+                <Ionicons name="wallet-outline" size={16} color={Colors.textSecondary} />
+                <TextInput style={styles.input} value={mpesaRef} onChangeText={setMpesaRef}
+                  placeholder="e.g. SKL3ABCD12" autoCapitalize="characters" autoCorrect={false}
+                  placeholderTextColor={Colors.textSecondary} />
+              </View>
+              <Text style={styles.fieldHint}>Faida refuses a code that already paid another sale, and with the SMS inbox on, one M-PESA has not confirmed.</Text>
             </View>
           )}
 

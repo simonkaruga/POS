@@ -108,6 +108,7 @@ function methodLabel(m: string) {
     CASH: 'Cash', MPESA: 'M-Pesa', CARD: 'Card',
     GIFT_CARD: 'Gift Card', BANK_TRANSFER: 'Bank Transfer',
     ROOM_CHARGE: 'Room Charge', SPLIT: 'Split',
+    MPESA_STK: 'M-Pesa', MPESA_QR: 'M-Pesa QR', MPESA_C2B: 'M-Pesa Paybill/Till', MPESA_POCHI: 'Pochi la Biashara',
   };
   return map[m] ?? m;
 }

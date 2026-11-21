@@ -11,7 +11,7 @@ import {
   Sparkles, Wrench, ChevronLeft,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { Button, IconButton } from '../components/ui';
+import { Button, ErrorState, IconButton } from '../components/ui';
 import { useAuthStore } from '../stores/auth';
 import PaymentModal from '../components/PaymentModal';
 import { printKOT, printBill, printKOTWithRouting } from '../lib/printer';
@@ -2254,7 +2254,7 @@ export default function HospitalityPage() {
   });
   const storeId = rawStoreId || firstStore?.id || '';
 
-  const { data: tables = [], isLoading, refetch } = useQuery<Table[]>({
+  const { data: tables = [], isLoading, error: tablesError, refetch } = useQuery<Table[]>({
     queryKey: ['tables', storeId],
     queryFn: () => api.get<Table[]>(`/hospitality/tables?storeId=${storeId}`),
     enabled: !!storeId,
@@ -2677,6 +2677,10 @@ export default function HospitalityPage() {
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
           </div>
+        ) : tablesError && tables.length === 0 ? (
+          // A refused load (Restaurant module off, a role without access) used to show "No tables configured" and an
+          // Add button that then failed, so the server's reason is shown instead.
+          <ErrorState error={tablesError} subject="tables" onRetry={() => void refetch()} />
         ) : tables.length === 0 ? (
           <div className="text-center py-16">
             <Users className="w-16 h-16 mx-auto text-gray-300 mb-4" />

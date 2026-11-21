@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import PochiInboxCard from '../components/settings/PochiInboxCard';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '../lib/api';
@@ -73,6 +74,7 @@ interface BusinessSettings {
   expiredItemPolicy: string;
   expenseApprovalThresholdCents: number;
   expiryAlertDays: number;
+  maxCashierDiscountPct?: number | null;
   subscriptionTier: string;
   subscriptionStatus: string;
   trialEndsAt?: string;
@@ -545,6 +547,7 @@ export default function SettingsPage() {
     enabledModules: [] as OptionalModule[],
     expiredItemPolicy: 'BLOCK',
     expiryAlertDays: 30,
+    maxCashierDiscountPct: '' as string,
     bankName: '',
     bankAccountNumber: '',
     bankAccountName: '',
@@ -876,6 +879,7 @@ export default function SettingsPage() {
         enabledModules: parseEnabledModules(settings.enabledModules),
         expiredItemPolicy: settings.expiredItemPolicy,
         expiryAlertDays: settings.expiryAlertDays ?? 30,
+        maxCashierDiscountPct: settings.maxCashierDiscountPct == null ? '' : String(settings.maxCashierDiscountPct),
         bankName: settings.bankName ?? '',
         bankAccountNumber: settings.bankAccountNumber ?? '',
         bankAccountName: settings.bankAccountName ?? '',
@@ -1631,6 +1635,26 @@ export default function SettingsPage() {
             />
             <p className="text-xs text-gray-400 mt-1">
               Items expiring within this many days will show an alert badge in inventory and POS
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="f-max-cashier-discount" className="block text-sm font-medium text-gray-700 mb-1">
+              Cashier discount limit (%)
+            </label>
+            <input id="f-max-cashier-discount"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              placeholder="No limit"
+              value={form.maxCashierDiscountPct}
+              onChange={(e) => setForm((f) => ({ ...f, maxCashierDiscountPct: e.target.value }))}
+              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-xs text-gray-400 mt-1">
+              The most a cashier or waiter can take off a sale (line and sale discounts together) without a manager PIN. Promotions and
+              redeemed loyalty points do not count. Any price change always needs a manager. Leave empty for no limit; 10% is a common choice.
             </p>
           </div>
 
@@ -2452,6 +2476,7 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
+          <PochiInboxCard />
         </div>
       )}
 

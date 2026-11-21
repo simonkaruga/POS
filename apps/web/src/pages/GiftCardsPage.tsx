@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useActiveStoreId } from '../lib/useActiveStoreId';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/auth';
 import {
@@ -32,15 +33,21 @@ function IssueCardModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const storeId = useActiveStoreId();
   const [amount, setAmount] = useState('');
   const [purchasedBy, setPurchasedBy] = useState('');
+  const [method, setMethod] = useState('CASH');
+  const [reference, setReference] = useState('');
 
+  // Selling a card is money in: the server records it on this till (it used to create value for nothing).
   const mutation = useMutation({
     mutationFn: () =>
       api.post('/gift-cards', {
         businessId,
+        storeId,
         initialValueCents: Math.round(Number(amount) * 100),
         purchasedBy: purchasedBy || undefined,
+        payment: { method, reference: reference.trim() || undefined },
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['gift-cards'] });
@@ -102,14 +109,28 @@ function IssueCardModal({
             />
           </div>
 
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-sm font-medium text-gray-700">How did they pay?
+              <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+                <option value="CASH">Cash</option><option value="MPESA">M-Pesa</option><option value="CARD">Card</option><option value="BANK">Bank transfer</option>
+              </select>
+            </label>
+            {method !== 'CASH' && (
+              <label className="text-sm font-medium text-gray-700">Reference
+                <input value={reference} onChange={(e) => setReference(e.target.value.toUpperCase())} placeholder={method === 'MPESA' ? 'M-Pesa code' : 'Slip / ref no.'} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-mono" />
+              </label>
+            )}
+          </div>
+
           <p className="text-xs text-gray-400">
-            A unique code will be auto-generated for this gift card
+            A unique code is generated for the card. The money is recorded on this till.
           </p>
 
           {mutation.isError && (
             <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
               <AlertCircle className="w-4 h-4" />
-              Failed to issue gift card
+              {(mutation.error as Error)?.message || 'Failed to issue gift card'}
             </div>
           )}
         </div>
@@ -142,12 +163,17 @@ function TopUpModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const storeId = useActiveStoreId();
   const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState('CASH');
+  const [reference, setReference] = useState('');
 
   const mutation = useMutation({
     mutationFn: () =>
       api.post(`/gift-cards/${card.code}/top-up`, {
+        storeId,
         amountCents: Math.round(Number(amount) * 100),
+        payment: { method, reference: reference.trim() || undefined },
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['gift-cards'] });
@@ -183,6 +209,21 @@ function TopUpModal({
               placeholder="Amount to add"
             />
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-sm font-medium text-gray-700">How did they pay?
+              <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+                <option value="CASH">Cash</option><option value="MPESA">M-Pesa</option><option value="CARD">Card</option><option value="BANK">Bank transfer</option>
+              </select>
+            </label>
+            {method !== 'CASH' && (
+              <label className="text-sm font-medium text-gray-700">Reference
+                <input value={reference} onChange={(e) => setReference(e.target.value.toUpperCase())} placeholder={method === 'MPESA' ? 'M-Pesa code' : 'Slip / ref no.'} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-mono" />
+              </label>
+            )}
+          </div>
+          {mutation.isError && (
+            <p className="text-sm text-red-600">{(mutation.error as Error)?.message || 'Top-up failed'}</p>
+          )}
         </div>
 
         <div className="flex gap-3 p-5 border-t">
