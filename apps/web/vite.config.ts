@@ -1,11 +1,61 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import fs from 'fs';
+
+/**
+ * The public landing page lives in apps/landing (plain HTML, also deployable on its own). This publishes it inside the
+ * app at /welcome/, the page a first-time browser visitor sees before signing in (src/lib/landingGate.ts decides who).
+ * Links to the app's own origin become same-site links, so "Log in" and "Start free" stay on this deployment.
+ */
+function landingSite(): Plugin {
+  const dir = path.resolve(import.meta.dirname, '../landing');
+  const skip = /\.(md|mjs)$/;
+  const origins = ['https://faida-pos.vercel.app', process.env.FAIDA_WEB_ORIGIN].filter((o): o is string => !!o);
+  const types: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
+    '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  };
+  const sameSite = (html: string) => origins.reduce(
+    // A bare origin link meant "open the app": that is the sign-in screen (/ would send a new visitor back here).
+    (out, o) => out.split(`"${o}"`).join('"/login"').split(`${o}//`).join('/').split(`${o}/`).join('/'),
+    html,
+  );
+  let outDir = 'dist';
+  return {
+    name: 'faida-landing-site',
+    configResolved(config) { outDir = path.resolve(config.root, config.build.outDir); },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = (req.url ?? '').split('?')[0];
+        if (url === '/welcome') { res.statusCode = 302; res.setHeader('Location', '/welcome/'); res.end(); return; }
+        if (!url.startsWith('/welcome/')) return next();
+        const rel = decodeURIComponent(url.slice('/welcome/'.length)) || 'index.html';
+        const file = path.resolve(dir, rel);
+        if (!file.startsWith(dir + path.sep) || skip.test(file) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return next();
+        const ext = path.extname(file);
+        res.setHeader('Content-Type', types[ext] ?? 'application/octet-stream');
+        res.end(ext === '.html' ? sameSite(fs.readFileSync(file, 'utf8')) : fs.readFileSync(file));
+      });
+    },
+    writeBundle() {
+      const dest = path.join(outDir, 'welcome');
+      fs.mkdirSync(dest, { recursive: true });
+      for (const name of fs.readdirSync(dir)) {
+        const src = path.join(dir, name);
+        if (skip.test(name) || !fs.statSync(src).isFile()) continue;
+        if (name.endsWith('.html')) fs.writeFileSync(path.join(dest, name), sameSite(fs.readFileSync(src, 'utf8')));
+        else fs.copyFileSync(src, path.join(dest, name));
+      }
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    landingSite(),
     VitePWA({
       registerType: 'autoUpdate',
       // main.tsx registers the worker itself (the same call the plugin would inject), because the desktop app must not.
@@ -32,6 +82,8 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // The landing page is for visitors, not tills: keep it out of the offline copy.
+        globIgnores: ['welcome/**'],
         navigateFallback: '/index.html',
         // Links we hand to customers and suppliers must always fetch a fresh shell.
         // navigateFallback answers every navigation from the precache, so a device
@@ -50,6 +102,7 @@ export default defineConfig({
           /^\/order\//,
           /^\/portal/,
           /^\/affiliate/,
+          /^\/welcome/,
         ],
         runtimeCaching: [
           {

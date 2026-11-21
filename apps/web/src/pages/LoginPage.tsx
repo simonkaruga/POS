@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
+import { businessKind } from '@pos/shared';
+import BusinessKindPicker from '../components/BusinessKindPicker';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import { isDesktopApp, getDesktopGoogleAccessToken } from '../lib/googleDesktop';
 import { useAuthStore } from '../stores/auth';
 import type { AuthUser } from '../stores/auth';
-import { Eye, EyeOff, ChevronLeft, Building2, Sparkles, Fingerprint, Settings, ShieldCheck, Phone, LockKeyhole, Cloud, CloudOff, Sun, Moon } from 'lucide-react';
+import { Eye, EyeOff, ChevronLeft, Building2, Sparkles, Fingerprint, Settings, ShieldCheck, Phone, LockKeyhole, Cloud, CloudOff, Sun, SunMedium, Moon } from 'lucide-react';
+import { swahiliDate, swahiliGreeting } from '../lib/kiswahili';
 import { useThemeStore } from '../stores/theme';
 import '../styles/faida-login.css';
 import { isBiometricAvailable } from '../lib/biometric';
@@ -12,6 +15,7 @@ import { setToken } from '../lib/api';
 import { reconfigureThisComputer } from '../lib/desktopServer';
 import { describeConnection, googleSignInAvailable } from '../lib/desktopSetup';
 import { useDesktopMode, useDesktopSetup } from '../lib/useLocalServer';
+import { LANDING_PATH } from '../lib/landingGate';
 
 const PLAN_LABELS: Record<string, { label: string; color: string; price: string }> = {
   FREE:       { label: 'Free',       color: 'bg-green-500',   price: 'KES 0/mo' },
@@ -30,11 +34,15 @@ const PIN_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'clear', 0, 'del', 'enter'] as co
 /** Faida support line shown on the sign-in screen (call or WhatsApp). */
 const SUPPORT_PHONE = '+254 797 033 513';
 
+const LAST_EMAIL_KEY = 'faida-last-email';
+const SUNLIGHT_KEY = 'faida-login-sunlight';
+
 function useClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 20_000); return () => clearInterval(t); }, []);
   const h = now.getHours();
   return {
+    now,
     time: now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     date: now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
     longDate: now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
@@ -92,11 +100,18 @@ export default function LoginPage() {
   const urlMode = urlParams.get('mode');
   const urlPlan = (urlParams.get('plan') ?? '').toUpperCase();
   const urlAffiliate = urlParams.get('aff') ?? ''; // affiliate referral code
+  // The kind of business, chosen on the landing page (?kind=PHARMACY) or on the Register tab.
+  const [regKind, setRegKind] = useState(() => businessKind(urlParams.get('kind'))?.id ?? '');
 
   const [mode, setMode] = useState<LoginMode>(urlMode === 'register' ? 'register' : 'email');
 
   // ── Email mode ──────────────────────────────────────────────────────────────
-  const [email, setEmail] = useState('');
+  // The last email that signed in on this device, so the owner only types a password.
+  const [email, setEmail] = useState(() => { try { return localStorage.getItem(LAST_EMAIL_KEY) ?? ''; } catch { return ''; } });
+  const [rememberedEmail, setRememberedEmail] = useState(() => { try { return localStorage.getItem(LAST_EMAIL_KEY) ?? ''; } catch { return ''; } });
+  const [capsOn, setCapsOn] = useState(false);
+  // A third look for tills facing a bright street: stronger ink and bigger type. Kept on this device.
+  const [sunlight, setSunlight] = useState(() => { try { return localStorage.getItem(SUNLIGHT_KEY) === '1'; } catch { return false; } });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [totpCode, setTotpCode] = useState('');
@@ -264,7 +279,7 @@ export default function LoginPage() {
       const res = await fetch(`${API_URL}/auth/google/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessToken: pendingGoogleToken, businessName: googleRegBusiness.trim() }),
+        body: JSON.stringify({ accessToken: pendingGoogleToken, businessName: googleRegBusiness.trim(), ...(regKind ? { businessKind: regKind } : {}) }),
       });
       const data = await res.json() as { accessToken?: string; user?: AuthUser; message?: string };
       if (!res.ok) throw new Error(data.message ?? 'Registration failed');
@@ -438,6 +453,7 @@ export default function LoginPage() {
           email: regEmail,
           password: regPassword,
           businessName: regBusiness,
+          ...(regKind ? { businessKind: regKind } : {}),
           ...(urlPlan ? { plan: urlPlan } : {}),
           ...(urlAffiliate ? { affiliateCode: urlAffiliate } : {}),
         }),
@@ -463,6 +479,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password, showTotp ? totpCode : undefined);
+      try { localStorage.setItem(LAST_EMAIL_KEY, email.trim()); } catch { /* storage blocked */ }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed';
       if (msg.toLowerCase().includes('totp')) {
@@ -477,10 +494,18 @@ export default function LoginPage() {
   }
 
   const businessTitle = resolvedBusinessName || connection?.business || 'Faida POS';
+  const lookName = isDark ? 'Night shift' : sunlight ? 'Sunlight' : 'Paper';
+  const setSun = (on: boolean) => { setSunlight(on); try { localStorage.setItem(SUNLIGHT_KEY, on ? '1' : '0'); } catch { /* storage blocked */ } };
+  function cycleLook() {
+    if (!isDark && !sunlight) { toggleTheme(); return; }        // Paper → Night shift
+    if (isDark) { toggleTheme(); setSun(true); return; }         // Night shift → Sunlight
+    setSun(false);                                               // Sunlight → Paper
+  }
+  const greet = swahiliGreeting(clock.now);
   const isTauri = !!(window.__TAURI_INTERNALS__ ?? window.__TAURI__);
 
   return (
-    <div className={`faida-login ${isDark ? 'is-dark' : ''}`}>
+    <div className={`faida-login ${isDark ? 'is-dark' : ''} ${sunlight && !isDark ? 'is-sun' : ''}`}>
       {/* ── Top bar ─────────────────────────────────────────────────────── */}
       <header className="topbar">
         <span className="brand"><span className="faida-mark"><img src="/faida-mark.png" alt="" /></span>{businessTitle}</span>
@@ -488,56 +513,73 @@ export default function LoginPage() {
         <span className={`status ${online ? 'green' : 'yellow'}`}>
           {online ? <Cloud size={18} /> : <CloudOff size={18} />} {online ? 'Online' : 'Offline'}
         </span>
-        <button type="button" className="status topbar-look" onClick={toggleTheme}>
-          {isDark ? <Moon size={18} /> : <Sun size={18} />} {isDark ? 'Dark' : 'Bright'}
+        <button type="button" className="status topbar-look" onClick={cycleLook} aria-label={`Look: ${lookName}. Change it`}>
+          {isDark ? <Moon size={18} /> : sunlight ? <SunMedium size={18} /> : <Sun size={18} />} {lookName}
         </button>
         <span className="topbar-clock">{clock.time}<small>{clock.date}</small></span>
       </header>
 
       <main className="pin-login">
-        {/* The Faida scene: orbs, a spinning ring, tumbling cubes and a glass tile (decorative only) */}
-        <div className="pin-scene" aria-hidden="true">
-          <span className="orb orb-orange" /><span className="orb orb-blue" /><span className="orb orb-navy" /><span className="pin-ring" />
-          {['cube cube-big', 'cube cube-small'].map((c) => (
-            <span key={c} className={c}>
-              {['front', 'back', 'right', 'left', 'top', 'bottom'].map((f) => <span key={f} className={`face ${f}`} />)}
-            </span>
-          ))}
-          <span className="glass-tile" />
-        </div>
-
-        {/* ── Left: the brand ───────────────────────────────────────────── */}
+        {/* ── Left: the counter clock, in Kiswahili first ─────────────────── */}
         <section className="pin-brand">
-          <div className="pin-logo-card"><img src="/faida-wordmark.png" alt="Faida POS" /></div>
-          <div className="pin-business">
-            <h1>{businessTitle}</h1>
-            <span>Karibu · {clock.greeting} · {clock.time}, {clock.longDate}</span>
+          <div className="brand-copy">
+            <p className="brand-greet"><span lang="sw">{greet.sw}</span><span className="brand-greet-en">{greet.en}</span></p>
+            <p className="brand-clock" aria-label={`The time is ${clock.time}`}>{clock.time.slice(0, 2)}<span className="colon">:</span>{clock.time.slice(3)}</p>
+            <p className="brand-date"><span lang="sw">{swahiliDate(clock.now)}</span> · {businessTitle}</p>
+            <p className="brand-line">
+              {mode === 'register' ? <>Fungua duka lako. <span>Open your shop: 14 days free, no card.</span></>
+                : mode === 'pin' ? <>Fungua till. <span>Enter your PIN to start selling.</span></>
+                : <>Karibu tena. <span>Welcome back.</span></>}
+            </p>
+            {mode === 'register' && (
+              <ul className="brand-points">
+                <li><ShieldCheck size={18} /> Every sale filed to KRA eTIMS as it happens</li>
+                <li><Phone size={18} /> M-Pesa and Pochi payments confirmed by the till</li>
+                <li><CloudOff size={18} /> Keeps selling when the internet drops</li>
+              </ul>
+            )}
+            {mode === 'pin' && <p className="pin-hint"><ShieldCheck size={18} /> Every action is recorded under your PIN. Never share it.</p>}
+            {!online && <p className="pin-hint brand-offline"><CloudOff size={18} /> No internet. Staff PIN still works on a set-up till; sales sync when the line is back.</p>}
           </div>
-          <p className="pin-hint"><ShieldCheck size={18} /> Every action is recorded under your PIN. Never share it.</p>
-          <p className="pin-hint pin-support"><Phone size={18} /> Faida support (call or WhatsApp): {SUPPORT_PHONE}</p>
-          {/* Which server and business this installation is connected to — Tauri desktop only */}
-          {connection && (
-            <p className="pin-hint" data-testid="connection-note"><Building2 size={18} /> {connection.business ?? 'Business not named yet'} · {connection.where}</p>
-          )}
-          {/* Reconfigure terminal — Tauri desktop only */}
-          {isTauri && (
-            <button
-              type="button"
-              className="pin-hint"
-              onClick={async () => {
-                // Stops this computer's own server (with a backup) if it runs one, then forgets the setup.
-                await reconfigureThisComputer();
-                window.location.reload();
-              }}
-            >
-              <Settings size={18} /> Reconfigure this terminal
-            </button>
-          )}
+          <div className="brand-foot">
+            <p className="pin-hint pin-support"><Phone size={18} /> Support (call or WhatsApp): {SUPPORT_PHONE}</p>
+            {/* Someone who opened the sign-in link directly can still read what Faida is (website only, never on a till app). */}
+            {!isTauri && (
+              <a className="pin-hint" href={LANDING_PATH}><Sparkles size={18} /> What is Faida POS? Features &amp; pricing</a>
+            )}
+            {/* Which server and business this installation is connected to — Tauri desktop only */}
+            {connection && (
+              <p className="pin-hint" data-testid="connection-note"><Building2 size={18} /> {connection.business ?? 'Business not named yet'} · {connection.where}</p>
+            )}
+            {/* Reconfigure terminal — Tauri desktop only */}
+            {isTauri && (
+              <button
+                type="button"
+                className="pin-hint"
+                onClick={async () => {
+                  // Stops this computer's own server (with a backup) if it runs one, then forgets the setup.
+                  await reconfigureThisComputer();
+                  window.location.reload();
+                }}
+              >
+                <Settings size={18} /> Reconfigure this terminal
+              </button>
+            )}
+            {!isTauri && (
+              <a className="brand-affiliate" href="/affiliate">Earn by referring businesses: join the affiliate program →</a>
+            )}
+          </div>
         </section>
 
         {/* ── Right: the PIN card ───────────────────────────────────────── */}
         <section className="pin-pad">
+          <div className="printer-slot" aria-hidden="true"><span /></div>
           <div className="pin-card">
+            <div className="receipt-head" aria-hidden="true">
+              <strong>{businessTitle}</strong>
+              <span>TILL 01 · {clock.date.toUpperCase()} · {clock.time}</span>
+            </div>
+            {mode === 'register' && <span className="receipt-stamp" aria-hidden="true">14 days free · no card</span>}
             <div className="segmented" role="group" aria-label="How to sign in">
               {([
                 { id: 'email' as LoginMode,    label: 'Sign In' },
@@ -591,6 +633,7 @@ export default function LoginPage() {
                   autoFocus
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitGoogleRegister(); } }}
                 />
+                <BusinessKindPicker value={regKind} onChange={setRegKind} />
                 <button
                   type="button"
                   onClick={() => void submitGoogleRegister()}
@@ -610,7 +653,7 @@ export default function LoginPage() {
                   <div className={`flex items-center gap-3 px-4 py-3 rounded-xl text-white ${PLAN_LABELS[urlPlan].color}`}>
                     <Sparkles className="w-4 h-4 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm leading-tight">{PLAN_LABELS[urlPlan].label} Plan — 30-day free trial</p>
+                      <p className="font-bold text-sm leading-tight">{PLAN_LABELS[urlPlan].label} Plan — 14-day free trial</p>
                       <p className="text-xs opacity-80">Then {PLAN_LABELS[urlPlan].price} · Cancel anytime</p>
                     </div>
                   </div>
@@ -641,6 +684,7 @@ export default function LoginPage() {
                     required
                   />
                 </div>
+                <BusinessKindPicker value={regKind} onChange={setRegKind} />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
                   <input
@@ -742,6 +786,12 @@ export default function LoginPage() {
                   {error}
                 </div>
               )}
+              {rememberedEmail && email === rememberedEmail ? (
+                <p className="remembered">
+                  Signing in as <b>{rememberedEmail}</b>
+                  <button type="button" onClick={() => { setEmail(''); setRememberedEmail(''); try { localStorage.removeItem(LAST_EMAIL_KEY); } catch { /* storage blocked */ } }}>Not you?</button>
+                </p>
+              ) : (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
                 <input
@@ -754,16 +804,29 @@ export default function LoginPage() {
                   autoFocus
                 />
               </div>
+              )}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                <div className="pw-label-row">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => { setShowForgot(v => !v); setForgotSent(false); setForgotError(''); setForgotEmail(email); }}
+                    className="forgot-link"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onKeyUp={(e) => setCapsOn(e.getModifierState?.('CapsLock') ?? false)}
+                    onKeyDown={(e) => setCapsOn(e.getModifierState?.('CapsLock') ?? false)}
                     className="w-full px-4 py-3 pr-12 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="••••••••"
                     required
+                    autoFocus={!!rememberedEmail && email === rememberedEmail}
                   />
                   <button
                     type="button"
@@ -773,6 +836,7 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
+                {capsOn && <p className="caps-warn" role="status">Caps Lock is on</p>}
               </div>
 
               {showTotp && (
@@ -798,18 +862,6 @@ export default function LoginPage() {
                 {loading ? 'Signing in…' : 'Sign In'}
               </button>
 
-              {/* Forgot password link */}
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => { setShowForgot(v => !v); setForgotSent(false); setForgotError(''); setForgotEmail(email); }}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium hover:underline"
-                >
-                  Forgot your password?
-                </button>
-              </div>
-
-              {/* Forgot password inline panel */}
               {showForgot && (
                 <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 space-y-3">
                   {forgotSent ? (
@@ -1091,10 +1143,6 @@ export default function LoginPage() {
             </div>
           )}
 
-          <p className="text-center text-xs text-gray-500 mt-6">
-            Want to earn by referring businesses?{' '}
-            <a href="/affiliate" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">Join our affiliate program →</a>
-          </p>
             </div>
           </div>
         </section>

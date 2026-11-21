@@ -48,6 +48,17 @@ Only the **user** guide is published here. The admin and super-admin guides are 
 
 ---
 
+## Published inside the web app at /welcome/
+
+The web app's build copies these pages to `/welcome/` (the `landingSite` plugin in
+[`apps/web/vite.config.ts`](../web/vite.config.ts)), and a first-time browser visitor at `/` is sent there before
+signing in. The desktop app, an installed PWA and any device that has signed in before still open on sign-in
+(see [`apps/web/src/lib/landingGate.ts`](../web/src/lib/landingGate.ts)). Links to the app's origin become same-site
+links (`/login`, `/login?mode=register`) in that copy. `.md` and `.mjs` files are not published. `npm run dev` in
+apps/web serves the same copy at http://localhost:3005/welcome/.
+
+---
+
 ## Local preview
 
 Any static server works:
