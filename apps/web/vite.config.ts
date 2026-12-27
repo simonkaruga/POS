@@ -15,7 +15,7 @@ function landingSite(): Plugin {
   const origins = ['https://faida-pos.vercel.app', process.env.FAIDA_WEB_ORIGIN].filter((o): o is string => !!o);
   const types: Record<string, string> = {
     '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
-    '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+    '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp',
   };
   const sameSite = (html: string) => origins.reduce(
     // A bare origin link meant "open the app": that is the sign-in screen (/ would send a new visitor back here).
@@ -42,12 +42,18 @@ function landingSite(): Plugin {
     writeBundle() {
       const dest = path.join(outDir, 'welcome');
       fs.mkdirSync(dest, { recursive: true });
-      for (const name of fs.readdirSync(dir)) {
-        const src = path.join(dir, name);
-        if (skip.test(name) || !fs.statSync(src).isFile()) continue;
-        if (name.endsWith('.html')) fs.writeFileSync(path.join(dest, name), sameSite(fs.readFileSync(src, 'utf8')));
-        else fs.copyFileSync(src, path.join(dest, name));
-      }
+      // Top-level pages and assets, plus one level of asset folders (img/ holds the site's photographs).
+      const copyDir = (from: string, to: string, depth: number) => {
+        fs.mkdirSync(to, { recursive: true });
+        for (const name of fs.readdirSync(from)) {
+          const src = path.join(from, name);
+          if (skip.test(name) || name === 'node_modules') continue;
+          if (fs.statSync(src).isDirectory()) { if (depth < 1) copyDir(src, path.join(to, name), depth + 1); continue; }
+          if (name.endsWith('.html')) fs.writeFileSync(path.join(to, name), sameSite(fs.readFileSync(src, 'utf8')));
+          else fs.copyFileSync(src, path.join(to, name));
+        }
+      };
+      copyDir(dir, dest, 0);
     },
   };
 }

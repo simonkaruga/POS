@@ -637,7 +637,8 @@ export default function POSPage() {
       setAgeConfirmed(false);
       setShowPayment(false);
       if (localStorage.getItem('pos-auto-logout-sale') === 'true') setPendingAutoLogout(true);
-      setShowNPS(true);
+      // The customer rating stops the till until someone taps, so it only shows where the business switched it on.
+      if (localStorage.getItem('pos-ask-rating') === 'true') setShowNPS(true);
       void qc.invalidateQueries({ queryKey: ['items'] });
     },
   });

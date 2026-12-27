@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import { UserRole, OPTIONAL_MODULES, OPTIONAL_MODULE_LABELS, moduleIncludedByMode, parseEnabledModules, type OptionalModule } from '@pos/shared';
 import { hasFeature } from '../lib/featureGates';
+import { downloadCsv } from '../lib/csv';
 import { onlineStoreLink } from '../lib/storeLink';
 import { inDesktopApp } from '../lib/desktopServer';
 import SalesPipelineCard from '../components/SalesPipelineCard';
@@ -75,6 +76,7 @@ interface BusinessSettings {
   expenseApprovalThresholdCents: number;
   expiryAlertDays: number;
   maxCashierDiscountPct?: number | null;
+  shiftReportEmails?: string | null;
   subscriptionTier: string;
   subscriptionStatus: string;
   trialEndsAt?: string;
@@ -548,6 +550,7 @@ export default function SettingsPage() {
     expiredItemPolicy: 'BLOCK',
     expiryAlertDays: 30,
     maxCashierDiscountPct: '' as string,
+    shiftReportEmails: '',
     bankName: '',
     bankAccountNumber: '',
     bankAccountName: '',
@@ -582,6 +585,16 @@ export default function SettingsPage() {
     const next = !autoLogoutAfterSale;
     localStorage.setItem('pos-auto-logout-sale', String(next));
     setAutoLogoutAfterSale(next);
+  }
+
+  // ─── Customer rating after a sale (off unless asked for: it stops the till until someone taps) ──
+  const [askRatingAfterSale, setAskRatingAfterSale] = useState(
+    () => localStorage.getItem('pos-ask-rating') === 'true',
+  );
+  function toggleAskRatingAfterSale() {
+    const next = !askRatingAfterSale;
+    localStorage.setItem('pos-ask-rating', String(next));
+    setAskRatingAfterSale(next);
   }
 
   // ─── Multi-currency ────────────────────────────────────────────────────────
@@ -880,6 +893,7 @@ export default function SettingsPage() {
         expiredItemPolicy: settings.expiredItemPolicy,
         expiryAlertDays: settings.expiryAlertDays ?? 30,
         maxCashierDiscountPct: settings.maxCashierDiscountPct == null ? '' : String(settings.maxCashierDiscountPct),
+        shiftReportEmails: settings.shiftReportEmails ?? '',
         bankName: settings.bankName ?? '',
         bankAccountNumber: settings.bankAccountNumber ?? '',
         bankAccountName: settings.bankAccountName ?? '',
@@ -1659,6 +1673,25 @@ export default function SettingsPage() {
           </div>
 
           <div>
+            <label htmlFor="f-shift-report-emails" className="block text-sm font-medium text-gray-700 mb-1">
+              Email the shift report to
+            </label>
+            <input id="f-shift-report-emails"
+              type="text"
+              inputMode="email"
+              autoComplete="off"
+              placeholder="you@example.com, accountant@example.com"
+              value={form.shiftReportEmails}
+              onChange={(e) => setForm((f) => ({ ...f, shiftReportEmails: e.target.value }))}
+              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-xs text-gray-400 mt-1">
+              Each time a cashier closes their till, these people get an email with what was sold, how customers paid and whether the cash
+              counted matches. Up to 5 addresses, separated by commas. Leave empty to send nothing.
+            </p>
+          </div>
+
+          <div>
             <label htmlFor="f-expense-approval-threshold-kes" className="block text-sm font-medium text-gray-700 mb-1">
               Expense Approval Threshold (KES)
             </label>
@@ -1867,6 +1900,13 @@ export default function SettingsPage() {
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Return to PIN screen automatically after each completed sale.</p>
               </div>
               <Switch label="Auto-logout after sale" checked={autoLogoutAfterSale} onChange={() => toggleAutoLogoutAfterSale()} />
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t dark:border-gray-600">
+              <div>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Ask the customer for a rating</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">After each sale, show a 0 to 10 rating for the customer to tap. Best where the customer can reach the screen. Applies to this device.</p>
+              </div>
+              <Switch label="Ask the customer for a rating" checked={askRatingAfterSale} onChange={() => toggleAskRatingAfterSale()} />
             </div>
           </div>
 
@@ -4054,8 +4094,8 @@ export default function SettingsPage() {
                 <div>
                   <h3 className="font-semibold text-gray-800">Full Data Backup</h3>
                   <p className="text-sm text-gray-500 mt-0.5">
-                    Download all business data: items, sales (last 10,000), customers, expenses, suppliers, employees.
-                    Use for full backups or migration.
+                    Your data is yours, on every plan, even after you stop paying. Download everything as one backup file, or
+                    each list as a spreadsheet that opens in Excel or Google Sheets. Includes the last 50,000 sales.
                   </p>
                 </div>
               </div>
@@ -4082,6 +4122,33 @@ export default function SettingsPage() {
                 <Download className="w-4 h-4" />
                 Download Full Backup
               </button>
+              <div>
+                <p className="text-xs font-medium text-gray-500 mb-2">Or one list at a time, as a spreadsheet (CSV):</p>
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    ['items', 'Products'], ['sales', 'Sales'], ['customers', 'Customers'],
+                    ['suppliers', 'Suppliers'], ['expenses', 'Expenses'], ['employees', 'Staff'],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await api.get<{ data: Record<string, Record<string, unknown>[]> }>(`/reports/full-data-export?businessId=${businessId}`);
+                          const rows = res.data?.[key] ?? [];
+                          downloadCsv(`${key}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+                          showNotification(`${label}: ${rows.length} rows downloaded.`, 'success');
+                        } catch {
+                          showNotification(`Could not download ${label.toLowerCase()}.`, 'error');
+                        }
+                      }}
+                      className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Settings Export */}

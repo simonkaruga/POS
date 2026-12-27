@@ -46,7 +46,8 @@ initSyncEngine();
 // registers the worker, and the desktop app removes any left from earlier versions.
 if (inDesktopApp()) {
   void dropOfflineShell(browserCacheEnv());
-} else if ('serviceWorker' in navigator) {
+} else if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  // The dev server has no /sw.js (it is built at production build time), so registering there only logs an error.
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js', { scope: '/' });
   });

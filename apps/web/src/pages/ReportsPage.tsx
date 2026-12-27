@@ -4229,7 +4229,7 @@ export default function ReportsPage() {
                     <div>
                       <h2 className="text-lg font-semibold text-gray-900">Full Data Export</h2>
                       <p className="text-sm text-gray-500 mt-1">
-                        Exports all business data: items, sales (last 10,000), customers, expenses, suppliers, employees.
+                        Exports all business data: items, sales (last 50,000), customers, expenses, suppliers, employees.
                         Use for data portability, backup, or migration.
                       </p>
                     </div>
@@ -4252,7 +4252,7 @@ export default function ReportsPage() {
                       Download Full Data Export (JSON)
                     </button>
                     <p className="text-xs text-gray-400">
-                      Note: Large datasets may take a moment to generate. Sales limited to last 10,000 transactions.
+                      Note: Large datasets may take a moment to generate. Sales limited to the last 50,000 transactions.
                     </p>
                   </div>
                 </div>

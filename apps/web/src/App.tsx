@@ -12,6 +12,7 @@ import LocalServerGate from './components/LocalServerGate';
 import { markDeviceUsed } from './lib/landingGate';
 
 // Lazy load all pages for code-splitting
+import RequireRestaurant from './components/RequireRestaurant';
 const POSPage = lazy(() => import('./pages/POSRouterPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const InventoryPage = lazy(() => import('./pages/InventoryPage'));
@@ -339,7 +340,7 @@ export default function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/pos" element={<POSPage />} />
               <Route path="/supermart" element={<SupermarketPOSPage />} />
-              <Route path="/hospitality" element={<HospitalityPage />} />
+              <Route path="/hospitality" element={<RequireRestaurant><HospitalityPage /></RequireRestaurant>} />
               <Route path="/layaway" element={<LayawayPage />} />
               <Route path="/proforma" element={<ProformaPage />} />
               <Route path="/inventory" element={<InventoryPage />} />
@@ -356,7 +357,7 @@ export default function App() {
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/hr" element={<HRPage />} />
               <Route path="/payroll" element={<PayrollPage />} />
-              <Route path="/kds" element={<KDSPage />} />
+              <Route path="/kds" element={<RequireRestaurant><KDSPage /></RequireRestaurant>} />
               <Route path="/promotions" element={<PromotionsPage />} />
               <Route path="/gift-cards" element={<GiftCardsPage />} />
               <Route path="/transfers" element={<TransfersPage />} />
@@ -378,7 +379,7 @@ export default function App() {
               <Route path="/damaged-goods" element={<DamagedGoodsPage />} />
               <Route path="/stocktake" element={<StocktakePage />} />
               <Route path="/rfq" element={<RFQPage />} />
-              <Route path="/waitlist" element={<WaitlistPage />} />
+              <Route path="/waitlist" element={<RequireRestaurant><WaitlistPage /></RequireRestaurant>} />
               <Route path="/channel-manager" element={<ChannelManagerPage />} />
               <Route path="/cheques" element={<ChequesPage />} />
               <Route path="/ledger" element={<LedgerPage />} />
