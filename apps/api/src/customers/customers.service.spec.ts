@@ -15,8 +15,10 @@ function makePrisma() {
 
 function makeService(overrides = {}) {
   const prisma: any = { ...makePrisma(), ...overrides };
-  const svc = new CustomersService(prisma);
-  return { svc, prisma };
+  const sales: any = { markCreditPaid: jest.fn().mockResolvedValue({ success: true }) };
+  const ledger: any = { autoPost: jest.fn().mockResolvedValue(undefined) };
+  const svc = new CustomersService(prisma, sales, ledger);
+  return { svc, prisma, sales, ledger };
 }
 
 describe('CustomersService', () => {
@@ -104,5 +106,61 @@ describe('CustomersService', () => {
       const result = await svc.findDuplicates('biz-1');
       expect(result.length).toBeGreaterThanOrEqual(1);
     });
+  });
+});
+
+describe('CustomersService.recordPayment', () => {
+  function setup(balanceCents: number, openSales: any[]) {
+    const { svc, prisma, sales, ledger } = makeService();
+    prisma.customer.findFirst.mockResolvedValue(makeCustomer({ balanceCents }));
+    prisma.sale.findMany.mockResolvedValue(openSales);
+    prisma.customer.findUnique.mockResolvedValue({ balanceCents: 0 });
+    prisma.cashMovement = { create: jest.fn() };
+    prisma.$transaction = jest.fn(async (fn: any) => fn(prisma));
+    return { svc, prisma, sales, ledger };
+  }
+
+  it('pays the oldest credit sales first, through the same path as "mark paid"', async () => {
+    const { svc, sales, prisma } = setup(-5000, [
+      { id: 's1', receiptNumber: 'R1', totalCents: 3000, payments: [{ method: 'CREDIT', amountCents: 3000 }] },
+      { id: 's2', receiptNumber: 'R2', totalCents: 2000, payments: [] },
+    ]);
+    const r = await svc.recordPayment('cust-1', 'biz-1', 4000, undefined, 'mpesa', { id: 'u1', storeId: 'st1' });
+    expect(sales.markCreditPaid).toHaveBeenNthCalledWith(1, 's1', 'biz-1', 3000, 'MPESA', { id: 'u1', storeId: 'st1' });
+    expect(sales.markCreditPaid).toHaveBeenNthCalledWith(2, 's2', 'biz-1', 1000, 'MPESA', { id: 'u1', storeId: 'st1' });
+    expect(r.openingBalancePaidCents).toBe(0);
+    expect(prisma.customer.update).not.toHaveBeenCalled();
+  });
+
+  it('books what is left against an opening balance: drawer pay-in and the books', async () => {
+    const { svc, prisma, ledger } = setup(-5000, []);
+    const r = await svc.recordPayment('cust-1', 'biz-1', 2000, undefined, 'CASH', { id: 'u1', storeId: 'st1' });
+    expect(r.openingBalancePaidCents).toBe(2000);
+    expect(prisma.customer.update).toHaveBeenCalledWith({ where: { id: 'cust-1' }, data: { balanceCents: { increment: 2000 } } });
+    expect(prisma.cashMovement.create).toHaveBeenCalledWith({ data: expect.objectContaining({ kind: 'PAY_IN', method: 'CASH', amountCents: 2000, storeId: 'st1' }) });
+    await new Promise((r) => setImmediate(r));
+    expect(ledger.autoPost).toHaveBeenCalledWith(expect.objectContaining({ sourceType: 'CREDIT_SETTLEMENT' }));
+  });
+
+  it('refuses an unknown method or a non-whole amount', async () => {
+    const { svc } = setup(-5000, []);
+    await expect(svc.recordPayment('cust-1', 'biz-1', 1000, undefined, 'BITCOIN')).rejects.toThrow('Payment method');
+    await expect(svc.recordPayment('cust-1', 'biz-1', 10.5)).rejects.toThrow('whole amount');
+  });
+});
+
+describe('CustomersService.importFromCsv with what customers owe', () => {
+  it('sets each debt as a negative balance and books the total as receivables', async () => {
+    const { svc, prisma, ledger } = makeService();
+    prisma.customer.findFirst.mockResolvedValue(null);
+    const r = await svc.importFromCsv('biz-1', [
+      { name: 'Wanjiru', phone: '0711', owes: '1,500' },
+      { name: 'Otieno', phone: '0722' },
+      { name: 'Bad', phone: '0733', owes: 'lots' },
+    ]);
+    expect(r).toMatchObject({ created: 2, openingDebtCents: 150000 });
+    expect(r.errors[0]).toContain('owes');
+    expect(prisma.customer.create).toHaveBeenCalledWith({ data: expect.objectContaining({ name: 'Wanjiru', balanceCents: -150000 }) });
+    expect(ledger.autoPost).toHaveBeenCalledWith(expect.objectContaining({ sourceType: 'OPENING_BALANCE', lines: expect.arrayContaining([expect.objectContaining({ accountCode: '1200', debitCents: 150000 })]) }));
   });
 });

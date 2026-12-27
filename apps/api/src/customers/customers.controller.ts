@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Req, Query, UseGuards, HttpException, HttpStatus } from '@nestjs/common';
 import { CustomersService } from './customers.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../auth/tenant.guard';
@@ -47,7 +47,7 @@ export class CustomersController {
   @RequirePermission('customers.create')
   async importCsv(
     @Param('businessId') businessId: string,
-    @Body() body: { rows: Array<{ name: string; phone?: string; email?: string; creditLimit?: number }> },
+    @Body() body: { rows: Array<{ name: string; phone?: string; email?: string; creditLimit?: number; owes?: number | string }> },
   ) {
     return this.customersService.importFromCsv(businessId, body.rows);
   }
@@ -101,9 +101,10 @@ export class CustomersController {
   async recordPayment(
     @Param('businessId') businessId: string,
     @Param('id') id: string,
-    @Body() body: { amountCents: number; notes?: string },
+    @Body() body: { amountCents: number; notes?: string; method?: string },
+    @Req() req: { user?: { id?: string; storeId?: string | null } },
   ) {
-    return this.customersService.recordPayment(id, businessId, body.amountCents, body.notes);
+    return this.customersService.recordPayment(id, businessId, body.amountCents, body.notes, body.method ?? 'CASH', { id: req.user?.id, storeId: req.user?.storeId });
   }
 
   @Get(':id/payment-history')

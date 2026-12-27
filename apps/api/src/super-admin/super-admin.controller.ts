@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { Response, Request } from 'express';
 
+import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/jwt-auth.guard';
 import { SuperAdminService } from './super-admin.service';
 import { SuperAdminAuthGuard } from './super-admin-auth.guard';
@@ -23,9 +24,38 @@ export class SuperAdminController implements OnModuleInit {
     await this.service.ensureDefaultAdmin();
   }
 
+  // Every business's data sits behind this door: a few tries a minute per address, then wait.
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
-  login(@Body() body: { email: string; password: string }) {
-    return this.service.login(body.email, body.password);
+  login(@Body() body: { email: string; password: string; totpCode?: string }) {
+    return this.service.login(body?.email, body?.password, body?.totpCode);
+  }
+
+  /** Two-factor sign-in for the signed-in super admin: status, start setup, confirm with a code, turn off. */
+  @UseGuards(SuperAdminAuthGuard)
+  @Get('2fa')
+  totpStatus(@Req() req: Request & { superAdmin: { sub: string } }) {
+    return this.service.totpStatus(req.superAdmin.sub);
+  }
+
+  @UseGuards(SuperAdminAuthGuard)
+  @Post('2fa/setup')
+  startTotp(@Req() req: Request & { superAdmin: { sub: string } }) {
+    return this.service.startTotpSetup(req.superAdmin.sub);
+  }
+
+  @UseGuards(SuperAdminAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('2fa/confirm')
+  confirmTotp(@Req() req: Request & { superAdmin: { sub: string } }, @Body() body: { code: string }) {
+    return this.service.confirmTotp(req.superAdmin.sub, body?.code);
+  }
+
+  @UseGuards(SuperAdminAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('2fa/disable')
+  disableTotp(@Req() req: Request & { superAdmin: { sub: string } }, @Body() body: { code: string }) {
+    return this.service.disableTotp(req.superAdmin.sub, body?.code);
   }
 
   @UseGuards(SuperAdminAuthGuard)

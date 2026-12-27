@@ -11,17 +11,26 @@ export default function LoginPage({ onLogin }: Props) {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // Shown once the server says this account uses an authenticator app.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
-      const { token } = await adminApi.login(email, password);
+      const { token } = await adminApi.login(email, password, needsCode ? code.trim() : undefined);
       setAdminToken(token, email);
       onLogin();
     } catch (err: any) {
-      setError(err.message ?? 'Login failed');
+      const message: string = err.message ?? 'Login failed';
+      if (message.startsWith('TOTP_REQUIRED')) {
+        setNeedsCode(true);
+        setError('');
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -113,6 +122,19 @@ export default function LoginPage({ onLogin }: Props) {
               </div>
             </div>
 
+            {needsCode && (
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label htmlFor="admin-totp" style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 500, color: C.textSecondary, marginBottom: '6px' }}>
+                  Code from your authenticator app
+                </label>
+                <input
+                  id="admin-totp" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  inputMode="numeric" autoComplete="one-time-code" autoFocus required placeholder="123 456"
+                  style={{ ...inputStyle, letterSpacing: '0.3em', textAlign: 'center', fontSize: '1.25rem' }}
+                />
+              </div>
+            )}
+
             {error && (
               <div style={{
                 background: `${C.red}1a`, border: `1px solid ${C.red}40`,
@@ -137,7 +159,7 @@ export default function LoginPage({ onLogin }: Props) {
               onMouseEnter={e => { if (!loading) (e.currentTarget).style.transform = 'translateY(-1px)'; }}
               onMouseLeave={e => { (e.currentTarget).style.transform = 'translateY(0)'; }}
             >
-              {loading ? 'Signing in…' : 'Sign In to Console'}
+              {loading ? 'Signing in…' : needsCode ? 'Verify and sign in' : 'Sign In to Console'}
             </button>
           </form>
 
