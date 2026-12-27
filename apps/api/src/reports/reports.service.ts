@@ -1354,7 +1354,7 @@ export class ReportsService {
           etimsSubmitted: true, etimsControlNumber: true,
         },
         orderBy: { createdAt: 'desc' },
-        take: 10000,
+        take: 50000,
       }),
       this.prisma.customer.findMany({ where: { businessId } }),
       this.prisma.expense.findMany({

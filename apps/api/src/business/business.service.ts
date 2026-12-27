@@ -19,6 +19,7 @@ import { UserRole, parseEnabledModules } from '@pos/shared';
 
 import { requireString } from '../common/validate';
 import { validateLevies } from '../common/hotel-levies';
+import { parseShiftReportEmails } from '../cash-drawer/shift-report-email';
 
 interface UpdateBusinessDto {
   name?: string;
@@ -34,6 +35,8 @@ interface UpdateBusinessDto {
   expenseApprovalThresholdCents?: number;
   /** Most a cashier may discount without a manager, percent (0-100). Null clears the limit. */
   maxCashierDiscountPct?: number | null;
+  /** Who gets the shift report by email when a till closes: addresses separated by commas. Empty = nobody. */
+  shiftReportEmails?: string | null;
   expiryAlertDays?: number;
   exchangeRates?: string;    // JSON: { USD: 130.5, EUR: 141.2 }
   displayCurrencies?: string; // JSON: ["USD","EUR"]
@@ -180,6 +183,20 @@ export class BusinessService {
       if (pct !== (business.maxCashierDiscountPct ?? null)) {
         if (actorRole && !['OWNER', 'ADMIN'].includes(actorRole)) throw new ForbiddenException('Only the owner can change the cashier discount limit.');
         data.maxCashierDiscountPct = pct;
+      }
+    }
+
+    // Shift report recipients see every till's takings, so only the owner may change who they are.
+    if (dto.shiftReportEmails !== undefined) {
+      let emails: string | null;
+      try {
+        emails = parseShiftReportEmails(dto.shiftReportEmails);
+      } catch (e) {
+        throw new BadRequestException((e as Error).message);
+      }
+      if (emails !== (business.shiftReportEmails ?? null)) {
+        if (actorRole && !['OWNER', 'ADMIN'].includes(actorRole)) throw new ForbiddenException('Only the owner can change who gets the shift report.');
+        data.shiftReportEmails = emails;
       }
     }
 

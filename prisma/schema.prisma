@@ -28,7 +28,9 @@ model Business {
   expenseApprovalThresholdCents Int?                  @default(500000)
   /// Most a cashier or waiter may take off a sale without a manager, percent of its catalogue value. Null: no limit.
   maxCashierDiscountPct         Float?
-  expiryAlertDays               Int                   @default(30)
+  /// Who gets the shift report by email when a till is closed: comma-separated addresses (owner, accountant). Null: no email.
+  shiftReportEmails             String?
+  expiryAlertDays              Int                   @default(30)
   etimsCredentialsEncrypted     String?
   mpesaCredentialsEncrypted     String?
   atCredentialsEncrypted        String?

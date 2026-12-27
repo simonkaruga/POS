@@ -14,7 +14,7 @@ import { EventsGateway } from '../events/events.gateway';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { SubscriptionLimitsService } from '../subscription/subscription-limits.service';
 import { LedgerService } from '../ledger/ledger.service';
-import { SaleType, SaleStatus, InventoryMovementType, calculateTOT, calculateServiceCharge, normalizeTier, SubscriptionTier, computeTaxes, taxClassOf, type TaxClass } from '@pos/shared';
+import { SaleType, SaleStatus, InventoryMovementType, calculateTOT, calculateServiceCharge, effectiveTier, SubscriptionTier, computeTaxes, taxClassOf, type TaxClass } from '@pos/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { hasTooManyDecimals, roundQty } from '../common/quantity';
 import { intInRange, oneOf } from '../common/validate';
@@ -220,7 +220,8 @@ export class SalesService {
     // gifted ENTERPRISE keeps the label it had. The OR meant a paying Enterprise
     // business got the free-tier transaction counter and the upgrade prompt that
     // comes with it, at 200 sales a month.
-    if (normalizeTier(store.business.subscriptionTier) === SubscriptionTier.FREE) {
+    // The tier the business is actually on today: a running trial is the full system, so it is not counted.
+    if (effectiveTier(store.business) === SubscriptionTier.FREE) {
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 1);
