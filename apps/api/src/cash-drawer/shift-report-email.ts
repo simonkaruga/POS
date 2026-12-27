@@ -98,7 +98,7 @@ export function buildShiftReportEmail(r: ShiftReportInput): { subject: string; h
       ${row('Counted', kes(r.closingBalanceCents), true)}
     </table>
     ${r.notes ? `<p style="margin:16px 0 0;font-size:13px;color:#4b5563"><b>Cashier's note:</b> ${esc(r.notes)}</p>` : ''}
-    <p style="color:#9ca3af;font-size:12px;margin-top:28px">Sent by Faida POS when the till was closed. Change who gets this in Settings.</p>
+    <p style="color:#9ca3af;font-size:12px;margin-top:28px">Sent by Avi POS when the till was closed. Change who gets this in Settings.</p>
   </div>`;
 
   const text = [

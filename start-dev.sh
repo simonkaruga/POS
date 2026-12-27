@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# Faida POS - Development Startup Script
+# Avi POS - Development Startup Script
 # Starts API backend and Web frontend concurrently
 
-echo "🚀 Starting Faida POS Development Environment..."
+echo "🚀 Starting Avi POS Development Environment..."
 echo ""
 
 # Check if dependencies are installed

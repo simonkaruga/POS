@@ -1,6 +1,6 @@
 # @pos/local-server
 
-Runs Faida's own PostgreSQL and API on one computer: the engine of the offline desktop edition. The desktop app
+Runs Avi's own PostgreSQL and API on one computer: the engine of the offline desktop edition. The desktop app
 (Tauri) only launches `cli.js` and reads its status; everything that can go wrong at a shop counter lives here, in
 TypeScript, where it is tested against a real database.
 

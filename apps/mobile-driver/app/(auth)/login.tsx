@@ -247,12 +247,12 @@ export default function LoginScreen() {
           <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
             <View style={s.logoArea}>
               <View style={s.logoCircle}><Ionicons name="server" size={36} color="#FFF" /></View>
-              <Text style={s.appName}>Faida Driver</Text>
+              <Text style={s.appName}>Avi Driver</Text>
               <Text style={s.appTagline}>Server Setup</Text>
             </View>
             <View style={s.card}>
               <Text style={s.cardTitle}>API Server URL</Text>
-              <Text style={s.cardSub}>Enter the Faida API server URL.{'\n'}Cloud users: leave as default.</Text>
+              <Text style={s.cardSub}>Enter the Avi API server URL.{'\n'}Cloud users: leave as default.</Text>
               {urlError ? <Text style={s.errorText}>{urlError}</Text> : null}
               <TextInput
                 style={s.input}
@@ -286,7 +286,7 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={s.container}>
           <View style={s.logoArea}>
             <View style={s.logoCircle}><Ionicons name="bicycle" size={40} color="#FFF" /></View>
-            <Text style={s.appName}>Faida Driver</Text>
+            <Text style={s.appName}>Avi Driver</Text>
             <Text style={s.appTagline}>How would you like to sign in?</Text>
           </View>
           <View style={s.modeCard}>
@@ -487,7 +487,7 @@ export default function LoginScreen() {
           </TouchableOpacity>
           <View style={s.logoArea}>
             <View style={s.logoCircle}><Ionicons name="bicycle" size={40} color="#FFF" /></View>
-            <Text style={s.appName}>Faida Driver</Text>
+            <Text style={s.appName}>Avi Driver</Text>
             <Text style={s.appTagline}>Delivery Management</Text>
           </View>
           <View style={s.card}>

@@ -124,7 +124,7 @@ export class RoomCalendarService {
   }
 
   /**
-   * The room's calendar for a channel to import. Faida's own stays, plus what the other channels booked (so Booking.com
+   * The room's calendar for a channel to import. Avi's own stays, plus what the other channels booked (so Booking.com
    * also closes nights sold on Airbnb). `exclude` leaves out the asking channel's own bookings, so they do not echo back.
    */
   async exportIcs(token: string, excludeFeedId?: string): Promise<string | null> {

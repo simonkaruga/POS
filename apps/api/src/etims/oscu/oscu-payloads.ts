@@ -23,7 +23,7 @@ const qty2 = (q: number): number => Math.round(q * 100) / 100;
 
 function operatorFields(op: OscuOperator, registrant = true) {
   const id = cut(op.id, 20) ?? 'system';
-  const name = cut(op.name, 60) ?? 'Faida POS';
+  const name = cut(op.name, 60) ?? 'Avi POS';
   return registrant ? { regrId: id, regrNm: name, modrId: id, modrNm: name } : { modrId: id, modrNm: name };
 }
 
@@ -286,7 +286,7 @@ const num = (v: unknown): number => {
 /** KRA amount in shillings (NUMBER 18,2) to cents. */
 export const toCents = (v: unknown): number => roundCents(num(v) * 100);
 
-/** One saleList record from /selectTrnsPurchaseSalesList, read into the fields Faida keeps. */
+/** One saleList record from /selectTrnsPurchaseSalesList, read into the fields Avi keeps. */
 export interface SupplierInvoice {
   spplrTin: string;
   spplrNm: string;

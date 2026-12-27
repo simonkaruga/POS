@@ -350,12 +350,12 @@ export default function LoginScreen() {
           <ScrollView contentContainerStyle={s.centered} keyboardShouldPersistTaps="handled">
             <View style={s.logoArea}>
               <View style={s.logoCircle}><Ionicons name="server" size={32} color="#FFF" /></View>
-              <Text style={s.appName}>Faida POS</Text>
+              <Text style={s.appName}>Avi POS</Text>
               <Text style={s.appSub}>Server Setup</Text>
             </View>
             <View style={s.card}>
               <Text style={s.cardTitle}>API Server URL</Text>
-              <Text style={s.cardSub}>Enter the URL of your Faida API server.{'\n'}For cloud users: leave as default.</Text>
+              <Text style={s.cardSub}>Enter the URL of your Avi API server.{'\n'}For cloud users: leave as default.</Text>
               {urlError ? <Text style={s.errorText}>{urlError}</Text> : null}
               <TextInput
                 style={s.input}
@@ -388,7 +388,7 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={s.centered}>
           <View style={s.logoArea}>
             <View style={s.logoCircle}><Ionicons name="bag" size={36} color="#FFF" /></View>
-            <Text style={s.appName}>Faida POS</Text>
+            <Text style={s.appName}>Avi POS</Text>
             <Text style={s.appSub}>How would you like to sign in?</Text>
           </View>
           {biometricButton}

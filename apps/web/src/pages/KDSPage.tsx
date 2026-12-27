@@ -167,7 +167,7 @@ function PinClaimModal({
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '16px', padding: '1.75rem', width: '100%', maxWidth: '360px', textAlign: 'center' }}>
+      <div style={{ background: '#140A08', border: '1px solid #1e293b', borderRadius: '16px', padding: '1.75rem', width: '100%', maxWidth: '360px', textAlign: 'center' }}>
         <ChefHat style={{ width: 40, height: 40, color: '#f59e0b', margin: '0 auto 0.75rem' }} />
         <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#f1f5f9', marginBottom: '0.25rem' }}>Chef Sign-in</h2>
         <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '1.25rem' }}>
@@ -202,7 +202,7 @@ function PinClaimModal({
         {/* PIN dots */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
           {[0,1,2,3,4,5].map(i => (
-            <div key={i} style={{ width: 14, height: 14, borderRadius: '50%', background: i < pin.length ? '#f59e0b' : '#1e293b', border: '1.5px solid #334155', transition: 'background 0.1s' }} />
+            <div key={i} style={{ width: 14, height: 14, borderRadius: '50%', background: i < pin.length ? '#f59e0b' : '#2A1A19', border: '1.5px solid #334155', transition: 'background 0.1s' }} />
           ))}
         </div>
 
@@ -228,7 +228,7 @@ function PinClaimModal({
             Cancel
           </button>
           <button onClick={() => void handleSubmit()} disabled={!pin || loading}
-            style={{ flex: 2, padding: '0.75rem', borderRadius: '10px', border: 'none', background: pin ? '#f59e0b' : '#1e293b', color: pin ? '#000' : '#64748b', fontSize: '0.875rem', fontWeight: 700, cursor: pin ? 'pointer' : 'not-allowed', transition: 'all 0.15s' }}>
+            style={{ flex: 2, padding: '0.75rem', borderRadius: '10px', border: 'none', background: pin ? '#f59e0b' : '#2A1A19', color: pin ? '#000' : '#64748b', fontSize: '0.875rem', fontWeight: 700, cursor: pin ? 'pointer' : 'not-allowed', transition: 'all 0.15s' }}>
             {loading ? 'Verifying…' : 'Claim KOT'}
           </button>
         </div>

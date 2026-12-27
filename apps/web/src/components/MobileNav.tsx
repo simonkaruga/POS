@@ -191,7 +191,7 @@ export default function MobileNav({ isOpen, onOpen, onClose, businessType = 'RET
             <ShoppingCart className="w-4 h-4 text-white" />
           </div>
           <span className="text-[15px] font-extrabold text-gray-900 dark:text-white tracking-tight">
-            Faida <span className="text-blue-500">POS</span>
+            Avi <span className="text-blue-500">POS</span>
           </span>
         </div>
         <div className="flex items-center gap-1">

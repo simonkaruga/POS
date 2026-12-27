@@ -5,7 +5,7 @@ use std::path::PathBuf;
 #[derive(Serialize, Deserialize, Clone)]
 pub struct SetupConfig {
     /// Where this computer's data lives and what it does:
-    ///   CLOUD        data in Faida Cloud; this app is a till
+    ///   CLOUD        data in Avi Cloud; this app is a till
     ///   SERVER_POS   data on THIS computer, which is also a till (a small shop's single PC)
     ///   SERVER       data on this computer, which only serves the tills (a dedicated server PC)
     ///   CLIENT       a till that connects to a server on the network
@@ -149,7 +149,7 @@ pub fn get_cloud_url() -> String {
     cloud_url()
 }
 
-/// The Faida cloud address this build talks to (licences are issued and renewed there).
+/// The Avi cloud address this build talks to (licences are issued and renewed there).
 pub fn cloud_url() -> String {
     // The env var is embedded at compile-time via the build script or
     // via the web Vite build that Tauri bundles.

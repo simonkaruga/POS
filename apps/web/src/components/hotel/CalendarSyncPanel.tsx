@@ -26,7 +26,7 @@ function CopyField({ value, label }: { value: string; label: string }) {
 
 /**
  * Calendar sync (iCal) with Airbnb, Booking.com and others. Paste each channel's calendar address into the room here,
- * and paste the room's Faida address into the channel: nights sold in one place close in the others.
+ * and paste the room's Avi address into the channel: nights sold in one place close in the others.
  */
 export default function CalendarSyncPanel() {
   const qc = useQueryClient();
@@ -51,8 +51,8 @@ export default function CalendarSyncPanel() {
         <div className="space-y-1">
           <p><b>How it works.</b> In Airbnb (Calendar, Availability, Sync calendars) or Booking.com (Rates & Availability, Sync calendars):</p>
           <ol className="list-decimal pl-5">
-            <li>Export the channel's calendar address and add it to the room below. Faida checks it every 30 minutes and will not let the desk sell those nights.</li>
-            <li>Copy the room's Faida address shown under that channel and import it there, so bookings taken here close the nights online.</li>
+            <li>Export the channel's calendar address and add it to the room below. Avi checks it every 30 minutes and will not let the desk sell those nights.</li>
+            <li>Copy the room's Avi address shown under that channel and import it there, so bookings taken here close the nights online.</li>
           </ol>
         </div>
       </div>
@@ -85,7 +85,7 @@ export default function CalendarSyncPanel() {
 
           {r.feeds.length === 0 ? (
             <div className="text-sm text-gray-600 space-y-1">
-              <p>No channels yet. This room's Faida calendar, for any channel to import:</p>
+              <p>No channels yet. This room's Avi calendar, for any channel to import:</p>
               <CopyField value={absolute(r.exportPath)} label={`Room ${r.number} calendar address`} />
             </div>
           ) : (
@@ -101,7 +101,7 @@ export default function CalendarSyncPanel() {
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 mb-1">Import this address into {f.name}:</p>
-                    <CopyField value={absolute(f.exportPath)} label={`Faida calendar for ${f.name}`} />
+                    <CopyField value={absolute(f.exportPath)} label={`Avi calendar for ${f.name}`} />
                   </div>
                 </li>
               ))}

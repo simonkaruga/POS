@@ -4,7 +4,7 @@ import type { AuthUser } from '../auth/auth.service';
 import { EtimsPurchasesService } from './oscu/etims-purchases.service';
 
 type AuthedRequest = Request & { user: AuthUser };
-const actorOf = (req: AuthedRequest) => ({ id: req.user.id, name: req.user.name ?? 'Faida user' });
+const actorOf = (req: AuthedRequest) => ({ id: req.user.id, name: req.user.name ?? 'Avi user' });
 
 /** Supplier eTIMS invoices: what suppliers filed against this business's KRA PIN. */
 @Controller('etims/purchases')

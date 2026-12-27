@@ -1,5 +1,5 @@
 /**
- * The Faida "paid" tick: a circle with a check that draws itself (styles in index.css, `.paid-check`).
+ * The Avi "paid" tick: a circle with a check that draws itself (styles in index.css, `.paid-check`).
  * It takes its colour from the text colour, so `text-white` on a green toast or `text-green-600` on a card both work.
  * Shown once when a sale is paid; under reduced motion the tick simply appears.
  */

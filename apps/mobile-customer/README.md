@@ -1,9 +1,9 @@
-# Faida Order — Customer App (mobile-customer)
+# Avi Order — Customer App (mobile-customer)
 
 Expo / React Native self-service app for a business's customers: browse the menu,
 order, pay with M-Pesa, reserve a table, and track loyalty points.
 
-- Store name: **Faida Order** · slug `faida-customer` · package `co.ke.faida.order`
+- Store name: **Avi Order** · slug `faida-customer` · package `co.ke.faida.order`
 - Router: `expo-router` (file-based)
 
 ---

@@ -1,5 +1,5 @@
 /**
- * The public landing page (apps/landing, published at /welcome/) is for people discovering Faida in a browser. A till
+ * The public landing page (apps/landing, published at /welcome/) is for people discovering Avi in a browser. A till
  * must never open on it: the desktop app, an installed PWA and any device that has been signed in on before go straight
  * to the sign-in screen, as they always have.
  */

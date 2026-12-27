@@ -91,9 +91,9 @@ run_pandoc_pdf() {
     -V urlcolor=blue \
     -V toccolor=black \
     --highlight-style=tango \
-    --metadata title="Faida POS" \
+    --metadata title="Avi POS" \
     --metadata subtitle="$subtitle" \
-    --metadata author="Faida Systems" \
+    --metadata author="Avinaya Solutions Limited" \
     --metadata date="$DATE"
 }
 
@@ -143,7 +143,7 @@ pandoc "$DOCS/user-guide.md" \
   --template="$TPL/manual.html" \
   --toc --toc-depth=2 \
   --highlight-style=breezedark \
-  --metadata title="Faida POS" \
+  --metadata title="Avi POS" \
   --metadata subtitle="User Guide" \
   --metadata audience="owners, managers and shop-floor staff" \
   --metadata date="$DATE" \

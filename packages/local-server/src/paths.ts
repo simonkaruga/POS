@@ -13,7 +13,7 @@ import * as nodePath from 'path';
 export type Platform = 'win32' | 'linux' | 'darwin';
 
 export interface Dirs {
-  /** Faida's root folder: settings, secrets, logs. */
+  /** Avi's root folder: settings, secrets, logs. */
   rootDir: string;
   /** PostgreSQL's data directory (the live database). */
   pgDataDir: string;
@@ -71,7 +71,7 @@ export function validateDataDir(dir: string, platform: Platform, env: Env = {}):
   }
   const norm = p.normalize(raw);
   if (p.parse(norm).root === norm || p.parse(norm).root === norm + p.sep) {
-    return { ok: false, reason: 'Choose a folder, not the whole drive, so Faida does not mix its files with yours.' };
+    return { ok: false, reason: 'Choose a folder, not the whole drive, so Avi does not mix its files with yours.' };
   }
   const cmp = platform === 'win32' ? (s: string) => s.toLowerCase() : (s: string) => s;
   for (const key of ['OneDrive', 'OneDriveConsumer', 'OneDriveCommercial']) {

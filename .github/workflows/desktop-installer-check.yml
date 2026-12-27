@@ -132,7 +132,7 @@ jobs:
           $installer = (Resolve-Path "${{ steps.find.outputs.path }}").Path
           $p = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "The installer exited with code $($p.ExitCode)" }
-          $dir = Get-ChildItem -Directory "$env:ProgramFiles" | Where-Object { $_.Name -like 'Faida*' } | Select-Object -First 1
+          $dir = Get-ChildItem -Directory "$env:ProgramFiles" | Where-Object { $_.Name -like 'Avi*' } | Select-Object -First 1
           if (-not $dir) { throw 'Nothing was installed under Program Files' }
           "INSTALL_DIR=$($dir.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           Write-Host "Installed to $($dir.FullName)"

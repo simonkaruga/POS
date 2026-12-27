@@ -14,7 +14,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('en-KE', { dateStyle:
 
 /**
  * EPRA sets Kenya's pump prices for each month from midnight on the 15th. Enter the new prices once, ahead of time;
- * Faida puts them on the pumps at the minute they take effect and keeps the history.
+ * Avi puts them on the pumps at the minute they take effect and keeps the history.
  */
 export default function FuelPricesPanel({ grades, storeId }: { grades: Grade[]; storeId: string }) {
   const qc = useQueryClient();
@@ -47,7 +47,7 @@ export default function FuelPricesPanel({ grades, storeId }: { grades: Grade[]; 
         <CalendarClock className="w-5 h-5 text-blue-600 mt-0.5" />
         <div>
           <h3 id="fuel-prices-title" className="font-semibold text-sm">Pump prices</h3>
-          <p className="text-xs text-gray-500">Enter EPRA's new prices when they are published. Faida changes the pumps at the time you set (default: 00:00 on the 15th).</p>
+          <p className="text-xs text-gray-500">Enter EPRA's new prices when they are published. Avi changes the pumps at the time you set (default: 00:00 on the 15th).</p>
         </div>
       </div>
 

@@ -45,7 +45,7 @@ fn server_paths(app: &AppHandle, prep: &Mutex<Prep>) -> Result<ServerPaths, Stri
     let archive = [resources.join("server.tar.gz"), resources.join("resources").join("server.tar.gz")]
         .into_iter()
         .find(|p| p.exists())
-        .ok_or_else(|| "The offline server is missing from this installation. Reinstall Faida POS.".to_string())?;
+        .ok_or_else(|| "The offline server is missing from this installation. Reinstall Avi POS.".to_string())?;
     let versions = dirs_next::data_local_dir()
         .ok_or_else(|| "Cannot find this computer's local app data folder.".to_string())?
         .join("Faida")

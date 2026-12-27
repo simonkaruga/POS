@@ -70,7 +70,7 @@ const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}
 /** A room's calendar for the channels to import: every stay as all-day events, guest names left out. */
 export function buildIcs(roomLabel: string, stays: Array<{ uid: string; start: Date; end: Date; summary?: string }>, now = new Date()): string {
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Faida POS//Room calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Avi POS//Room calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(roomLabel)}`,
   ];
   for (const s of stays) {

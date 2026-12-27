@@ -43,7 +43,7 @@ export const Neutral = ${obj(t.neutral)} as const;
 
 export const Status = ${obj(t.status)} as const;
 
-/** Faida Navy (the logo wordmark) and Faida Orange (the logo stroke, an accent: use Accent.text for orange text). */
+/** Wine (the deep Roman red for bars and dark panels) and burnished gold (an accent: use Accent.text for gold text). */
 export const Navy = ${obj(strip(t.navy))} as const;
 export const Accent = ${obj(strip(t.accent))} as const;
 
@@ -55,7 +55,7 @@ export const FontSize = ${obj(t.fontSize)} as const;
 /** The smallest a thing you tap may be (WCAG 2.5.5 / platform guidance). */
 export const TOUCH_TARGET = ${t.touchTarget};
 
-/** The colours every Faida app starts from. An app's constants/theme.ts builds its own Colors from these. */
+/** The colours every Avi app starts from. An app's constants/theme.ts builds its own Colors from these. */
 export const BaseColors = {
   primary: Brand[600],
   primaryLight: Brand[400],
@@ -75,7 +75,7 @@ export const BaseColors = {
 }
 
 /**
- * The light, Cloud-and-blue palette for the two apps that are not Tailwind: the admin console (inline styles)
+ * The light, paper-and-Roman-red palette for the two apps that are not Tailwind: the admin console (inline styles)
  * and the landing site (plain CSS). One semantic vocabulary, built from the same tokens as the web app.
  * Blue, purple, cyan and indigo all collapse onto the brand scale (a module does not get its own accent);
  * green, amber and red keep their status meaning and use the text-safe shades.
@@ -98,7 +98,7 @@ function semantic() {
 
 function adminTs() {
   return `// ${HEADER}
-/** Admin console colours: Faida Blue on Cloud. Append two hex digits for transparency, e.g. \`\${C.blue}1f\`. */
+/** Admin console colours: Roman red on warm paper. Append two hex digits for transparency, e.g. \`\${C.blue}1f\`. */
 export const C = ${JSON.stringify(semantic(), null, 2).replace(/"([A-Za-z0-9_]+)":/g, '$1:').replace(/"/g, "'")} as const;
 `;
 }

@@ -16,6 +16,17 @@ import { reconfigureThisComputer } from '../lib/desktopServer';
 import { describeConnection, googleSignInAvailable } from '../lib/desktopSetup';
 import { useDesktopMode, useDesktopSetup } from '../lib/useLocalServer';
 import { LANDING_PATH } from '../lib/landingGate';
+import photoMorning from '../assets/login/morning.webp';
+import photoAfternoon from '../assets/login/afternoon.webp';
+import photoEvening from '../assets/login/evening.webp';
+
+/** The counter photo follows the greeting: the market opening, the duka at midday, the kitchen at night. */
+function counterPhoto(now: Date) {
+  const h = now.getHours();
+  if (h >= 5 && h < 12) return { src: photoMorning, caption: 'Soko linafunguka', sub: 'The market opens' };
+  if (h >= 12 && h < 17) return { src: photoAfternoon, caption: 'Duka liko wazi', sub: 'The duka is open' };
+  return { src: photoEvening, caption: 'Jikoni jioni', sub: 'The evening kitchen' };
+}
 
 const PLAN_LABELS: Record<string, { label: string; color: string; price: string }> = {
   FREE:       { label: 'Free',       color: 'bg-green-500',   price: 'KES 0/mo' },
@@ -31,7 +42,7 @@ type PinStep = 'business' | 'staff' | 'pad';
 
 const PIN_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'clear', 0, 'del', 'enter'] as const;
 
-/** Faida support line shown on the sign-in screen (call or WhatsApp). */
+/** Avi support line shown on the sign-in screen (call or WhatsApp). */
 const SUPPORT_PHONE = '+254 797 033 513';
 
 const LAST_EMAIL_KEY = 'faida-last-email';
@@ -307,7 +318,7 @@ export default function LoginPage() {
       setSavedBusinessId(stored);
       setResolvedBusinessName(storedName);
       setPinStep('staff');
-      // A till that already knows its business opens on the staff PIN pad, like the Faida counter.
+      // A till that already knows its business opens on the staff PIN pad, like the Avi counter.
       if (urlMode !== 'register') setMode('pin');
       void loadStaff(stored);
     }
@@ -493,7 +504,7 @@ export default function LoginPage() {
     }
   }
 
-  const businessTitle = resolvedBusinessName || connection?.business || 'Faida POS';
+  const businessTitle = resolvedBusinessName || connection?.business || 'Avi POS';
   const lookName = isDark ? 'Night shift' : sunlight ? 'Sunlight' : 'Paper';
   const setSun = (on: boolean) => { setSunlight(on); try { localStorage.setItem(SUNLIGHT_KEY, on ? '1' : '0'); } catch { /* storage blocked */ } };
   function cycleLook() {
@@ -502,6 +513,7 @@ export default function LoginPage() {
     setSun(false);                                               // Sunlight → Paper
   }
   const greet = swahiliGreeting(clock.now);
+  const photo = counterPhoto(clock.now);
   const isTauri = !!(window.__TAURI_INTERNALS__ ?? window.__TAURI__);
 
   return (
@@ -541,11 +553,15 @@ export default function LoginPage() {
             {mode === 'pin' && <p className="pin-hint"><ShieldCheck size={18} /> Every action is recorded under your PIN. Never share it.</p>}
             {!online && <p className="pin-hint brand-offline"><CloudOff size={18} /> No internet. Staff PIN still works on a set-up till; sales sync when the line is back.</p>}
           </div>
+          <figure className="brand-photo" aria-hidden="true">
+            <img src={photo.src} alt="" decoding="async" />
+            <figcaption><b lang="sw">{photo.caption}</b><span>{photo.sub}</span></figcaption>
+          </figure>
           <div className="brand-foot">
             <p className="pin-hint pin-support"><Phone size={18} /> Support (call or WhatsApp): {SUPPORT_PHONE}</p>
-            {/* Someone who opened the sign-in link directly can still read what Faida is (website only, never on a till app). */}
+            {/* Someone who opened the sign-in link directly can still read what Avi is (website only, never on a till app). */}
             {!isTauri && (
-              <a className="pin-hint" href={LANDING_PATH}><Sparkles size={18} /> What is Faida POS? Features &amp; pricing</a>
+              <a className="pin-hint" href={LANDING_PATH}><Sparkles size={18} /> What is Avi POS? Features &amp; pricing</a>
             )}
             {/* Which server and business this installation is connected to — Tauri desktop only */}
             {connection && (
@@ -573,6 +589,8 @@ export default function LoginPage() {
 
         {/* ── Right: the PIN card ───────────────────────────────────────── */}
         <section className="pin-pad">
+          {/* The shadow lives on this wrapper, not on the scrolling .pin-pad: a filter on a scroller leaves ghost copies of the text in Chrome. */}
+          <div className="receipt-roll">
           <div className="printer-slot" aria-hidden="true"><span /></div>
           <div className="pin-card">
             <div className="receipt-head" aria-hidden="true">
@@ -1144,6 +1162,7 @@ export default function LoginPage() {
           )}
 
             </div>
+          </div>
           </div>
         </section>
       </main>

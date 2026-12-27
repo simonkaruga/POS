@@ -25,10 +25,10 @@ export default {
     },
     extend: {
       colors: {
-        // The brand is Faida Blue. The old blue / indigo / purple families all point at it, so a page written
+        // The brand is Roman red. The old blue / indigo / purple families all point at it, so a page written
         // with `bg-blue-600` or `text-indigo-700` is on-brand without being rewritten.
         brand: tokens.brand,
-        // Faida Navy (the logo wordmark) and Faida Orange (the logo stroke): `bg-navy`, `text-accent-text`, `bg-accent`.
+        // Wine (the logo wordmark) and Gold (the logo stroke): `bg-navy`, `text-accent-text`, `bg-accent`.
         navy: strip(tokens.navy),
         accent: strip(tokens.accent),
         blue: tokens.brand,

@@ -112,7 +112,7 @@ export default function SupplierInvoicesPage() {
         <AlertTriangle className="w-5 h-5 flex-none mt-0.5" />
         <p>
           <b>Why this matters:</b> from 1 January 2026, KRA checks the income and expenses on your tax return against eTIMS. A purchase
-          with no eTIMS invoice behind it can be disallowed. Faida fetches new invoices from KRA every morning. Last fetched: <b>{kraStamp(s?.lastFetchedAt ?? null)}</b>.
+          with no eTIMS invoice behind it can be disallowed. Avi fetches new invoices from KRA every morning. Last fetched: <b>{kraStamp(s?.lastFetchedAt ?? null)}</b>.
         </p>
       </div>
 

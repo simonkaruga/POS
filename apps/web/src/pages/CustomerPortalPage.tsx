@@ -183,7 +183,7 @@ function OtpLoginScreen({ onLogin }: { onLogin: (session: PortalSession) => void
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-600 mb-4">
             <span className="text-white text-2xl font-extrabold">F</span>
           </div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">Faida</h1>
+          <h1 className="text-3xl font-extrabold text-white tracking-tight">Avi</h1>
           <p className="text-slate-400 mt-1 text-sm">Customer Portal</p>
         </div>
 

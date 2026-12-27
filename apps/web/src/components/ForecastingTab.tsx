@@ -121,7 +121,7 @@ export default function ForecastingTab({ forecastData }: ForecastingTabProps) {
               <XAxis dataKey="date" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Area type="monotone" dataKey="predicted" stackId="1" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.3} name="Predicted" />
+              <Area type="monotone" dataKey="predicted" stackId="1" stroke="#A3332B" fill="#A3332B" fillOpacity={0.3} name="Predicted" />
               <Line type="monotone" dataKey="actual" stroke="#EF4444" strokeWidth={2} dot={{ r: 3 }} name="Actual" />
               <Line type="monotone" dataKey="confidence" stroke="#10B981" strokeWidth={1} strokeDasharray="5 5" name="Confidence" />
             </ComposedChart>

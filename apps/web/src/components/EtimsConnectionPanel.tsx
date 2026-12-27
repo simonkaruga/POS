@@ -152,9 +152,9 @@ function ConnectCard({ status, onConnected }: { status: EtimsStatus; onConnected
       <CardHeader title={<span className="inline-flex items-center gap-2"><PlugZap className="w-4 h-4" /> Connect to KRA</span>} subtitle="Three things from the KRA eTIMS portal, after KRA approves your OSCU device." />
       <CardBody>
         <ol className="list-decimal pl-5 text-sm text-gray-600 space-y-1 mb-4">
-          <li>On <strong>etims.kra.go.ke</strong>, sign in with your KRA PIN and apply for an <strong>OSCU</strong> device, choosing Faida POS.</li>
+          <li>On <strong>etims.kra.go.ke</strong>, sign in with your KRA PIN and apply for an <strong>OSCU</strong> device, choosing Avi POS.</li>
           <li>When KRA approves it, copy the <strong>device serial number</strong> and your <strong>branch id</strong> (00 for the head office).</li>
-          <li>Enter them here. Faida connects the device and every sale is signed by KRA from then on.</li>
+          <li>Enter them here. Avi connects the device and every sale is signed by KRA from then on.</li>
         </ol>
         <form className="grid md:grid-cols-3 gap-3" onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}>
           <Input label="KRA PIN" value={kraPin} onChange={(e) => setKraPin(e.target.value.toUpperCase())} placeholder="P051234567A" required />

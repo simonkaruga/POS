@@ -166,7 +166,7 @@ export class LicenseService implements OnApplicationBootstrap {
         signal: AbortSignal.timeout(15000),
       });
     } catch {
-      throw failure(503, 'UNREACHABLE', 'Could not reach the Faida licence server. Connect this computer to the internet and try again.');
+      throw failure(503, 'UNREACHABLE', 'Could not reach the Avi licence server. Connect this computer to the internet and try again.');
     }
     const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string; token?: string };
     if (!res.ok) throw failure(res.status, body.code ?? 'REFUSED', body.message ?? 'The licence server refused the request.');
@@ -175,10 +175,10 @@ export class LicenseService implements OnApplicationBootstrap {
   }
 
   private async store(key: string, token: string, now: Date): Promise<LicensePayload> {
-    if (!this.publicKey) throw failure(503, 'NOT_CONFIGURED', 'This installation has no licence key to check licences against. Reinstall Faida POS.');
+    if (!this.publicKey) throw failure(503, 'NOT_CONFIGURED', 'This installation has no licence key to check licences against. Reinstall Avi POS.');
     const v = verifyLicense(token, this.publicKey);
     // A licence that does not verify is never stored: it could be a forgery, or an answer from the wrong server.
-    if (!v.ok) throw failure(502, 'BAD_SIGNATURE', 'The licence could not be verified. Contact Faida support.');
+    if (!v.ok) throw failure(502, 'BAD_SIGNATURE', 'The licence could not be verified. Contact Avi support.');
     if (v.payload.machineId !== this.machineId) throw failure(502, 'WRONG_COMPUTER', 'That licence is for a different computer.');
     const previous = await this.findRow();
     const tokenExpiresAt = new Date(v.payload.tokenExpiresAt);

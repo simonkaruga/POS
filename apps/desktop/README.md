@@ -1,11 +1,11 @@
-# Faida POS — Desktop (Tauri v2)
+# Avi POS — Desktop (Tauri v2)
 
-Native desktop shell around the Faida POS web app, adding the hardware and
+Native desktop shell around the Avi POS web app, adding the hardware and
 offline capabilities a browser cannot reach: direct printer sockets, cash-drawer
 kick, LAN peer sync, an offline eTIMS/VSCU queue in SQLite, and a signed,
 online-activated licence for the offline edition.
 
-- Product name: **Faida POS** · identifier `co.ke.faida.pos`
+- Product name: **Avi POS** · identifier `co.ke.faida.pos`
 - Frontend: `apps/web` — dev from the Vite server, release from `apps/web/dist`
 
 ---
@@ -69,8 +69,8 @@ Installed apps update themselves, with the owner's go-ahead. Parts:
 | Part | Where | What it does |
 |---|---|---|
 | `app_update.rs` | `src-tauri/src` | `app_update_check` asks the manifest whether a newer version exists; `app_update_install` downloads it, **stops the offline server cleanly (with a backup)**, runs the installer and restarts; `app_update_status` is polled for progress. If the installer cannot run, the server is started again |
-| Banner and card | `apps/web`: `UpdateBanner.tsx` (top of every screen), `AppUpdateCard.tsx` (Settings, General), state in `lib/appUpdate.ts` | A check 20 s after start and every 6 h. The banner says "Faida 1.2.0 is ready"; the **owner or a manager** presses *Install and restart* (a cashier is told to ask). Quiet when offline |
-| The signed manifest | `tauri.conf.json` `plugins.updater` | The app only accepts an installer signed with Faida's update key: the **public** key is in `tauri.conf.json`, the private key is the GitHub secret `TAURI_SIGNING_PRIVATE_KEY` |
+| Banner and card | `apps/web`: `UpdateBanner.tsx` (top of every screen), `AppUpdateCard.tsx` (Settings, General), state in `lib/appUpdate.ts` | A check 20 s after start and every 6 h. The banner says "Avi 1.2.0 is ready"; the **owner or a manager** presses *Install and restart* (a cashier is told to ask). Quiet when offline |
+| The signed manifest | `tauri.conf.json` `plugins.updater` | The app only accepts an installer signed with Avi's update key: the **public** key is in `tauri.conf.json`, the private key is the GitHub secret `TAURI_SIGNING_PRIVATE_KEY` |
 | Manifest address | `https://github.com/simonkaruga/POS/releases/download/desktop-updates/latest.json` | One fixed address. The release workflow copies each release's `latest.json` there (a pre-release called `desktop-updates`, so it never becomes the repository's "latest release") |
 
 **Data safety on the first start of a new version** (`packages/local-server`, `supervisor.ts`): the new version unpacks its own
@@ -121,7 +121,7 @@ once all of them are done.
 
 The wizard asks two questions: where does your data live, and what does THIS computer do?
 
-- **CLOUD** — the app is a till for Faida Cloud (`get_cloud_url`); needs internet to sign in and sell.
+- **CLOUD** — the app is a till for Avi Cloud (`get_cloud_url`); needs internet to sign in and sell.
 - **SERVER_POS** — data on this computer, which is also the till (a small shop's one PC). Works fully offline. Other
   computers may not connect unless the owner ticks "Let other computers on this network connect".
 - **SERVER** — data on this computer, which only serves the tills (a supermarket's back-room PC). It shows the server
@@ -162,7 +162,7 @@ node apps/desktop/scripts/smoke-server-bundle.mjs     # proves the bundle runs o
 - **Downloads are pinned**: `scripts/server-bundle.pins.json` holds the exact Node and PostgreSQL (EnterpriseDB build) URLs and
   SHA-256 hashes; a download with the wrong hash is deleted and the build stops. Upgrading means changing version and hash together.
 - **What goes in**: the packages are copied from this repository's own `node_modules` (the versions that were tested, with their
-  native parts, so build on Windows for Windows), PostgreSQL is cut down to the programs Faida runs (initdb, pg_ctl, postgres,
+  native parts, so build on Windows for Windows), PostgreSQL is cut down to the programs Avi runs (initdb, pg_ctl, postgres,
   pg_dump, pg_restore, psql and two support tools), their DLLs and Microsoft's runtime DLLs, the extension libraries and the
   shared data, without pgAdmin, documentation, translations or the Perl/Python/Tcl languages.
 - **Unpacking**: the app unpacks the file once per build (app version + size) into `%LOCALAPPDATA%\Faida\server\<build>`
@@ -181,7 +181,7 @@ node apps/desktop/scripts/smoke-server-bundle.mjs     # proves the bundle runs o
   removes those rules and the unpacked server program, and never touches the database (`C:\ProgramData\Faida`) or the
   backups (`Documents\Faida Backups`).**
   **A fresh install opens on the setup wizard**: the wizard shows when `%APPDATA%\faida-pos\mode.json` is missing, and that file
-  outlives an uninstall, so the installer's pre-install hook deletes it when Faida is not installed yet (an update over an existing
+  outlives an uninstall, so the installer's pre-install hook deletes it when Avi is not installed yet (an update over an existing
   installation keeps it). A damaged `mode.json` is moved aside (`mode.json.unreadable`) and the wizard starts. The installer check
   tests both the fresh and the update case.
 - **CI**: the `offline-server` job in `ci.yml` builds the real Windows bundle, checks the packed file keeps `.prisma`, runs the
@@ -227,14 +227,14 @@ login screen, where the same account can still be made; the step also has a *Ski
 until it is sent.
 
 **Which server this is connected to.** The login screen shows the business name and where the data lives ("This computer keeps
-the data and works offline", "Till connected to the server at 192.168.1.20:3010", "Faida Cloud") from `mode.json`
+the data and works offline", "Till connected to the server at 192.168.1.20:3010", "Avi Cloud") from `mode.json`
 (`describeConnection`). Google sign-in is shown only in a browser or a desktop app set up for the cloud
 (`googleSignInAvailable`): an offline server has no Google settings and no internet to rely on.
 
 "Reconfigure this terminal" stops the local server and forgets `mode.json` but never deletes the database; setting up again on
 the same folder picks the data up where it was.
 
-**Fresh installs.** The NSIS installer's pre-install hook (`windows/installer-hooks.nsh`) deletes `mode.json` when Faida is not
+**Fresh installs.** The NSIS installer's pre-install hook (`windows/installer-hooks.nsh`) deletes `mode.json` when Avi is not
 installed yet, and keeps it on an update; the installer check proves both. (`wix/setup-cleanup.wxs` does the same on an MSI
 uninstall, but Windows builds are NSIS-only now, so it does not run there.) To reset by hand, delete the file or use
 Reconfigure on the login page.
@@ -259,7 +259,7 @@ setup topology, update this README in the same change.
 
 ## App icon
 
-The icon is the Faida "F" mark (white and orange on a navy tile, cut from `design/faida-pos-logo.png`): `icon-src/logo.png` (1024 px) is the one source.
+The icon is the Avi "A" mark (white with a gold crossbar on a Roman red tile; the mark is `design/avi-pos-mark.svg`): `icon-src/logo.png` (1024 px) is the one source.
 `icon-src/build_icons.py` cuts the rounded tile out of its white canvas (smooth edges, white inside the logo is kept),
 trims it to a 3% margin, and scales that one 1024 px master to every size. Regenerate every platform file with:
 

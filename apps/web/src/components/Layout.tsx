@@ -251,7 +251,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const businessType = businessSettings?.posMode ?? 'RETAIL';
   const enabledModules = parseEnabledModules(businessSettings?.enabledModules);
-  const businessName = businessSettings?.name ?? 'Faida POS';
+  const businessName = businessSettings?.name ?? 'Avi POS';
   const currentStore = businessSettings?.stores?.find(s => s.id === user?.storeId);
 
   // ─── Live clock ───────────────────────────────────────────────────────────
@@ -677,7 +677,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="relative flex-shrink-0">
               <img
                 src="/logo.png"
-                alt="Faida POS"
+                alt="Avi POS"
                 className="w-10 h-10 object-contain rounded-[10px]"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
@@ -916,7 +916,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <OfflineBanner />
 
         {/* ── Top header bar (desktop) ──────────────────────────────────── */}
-        <header className="hidden md:flex items-center justify-between px-5 h-[52px] bg-white/95 backdrop-blur-sm border-b-[3px] border-b-accent dark:border-b dark:border-b-white/[0.06] dark:bg-gradient-to-r dark:from-[#0d1a3a] dark:via-navy-soft dark:to-[#182a57] shadow-[0_4px_18px_rgb(10_42_85_/_0.08)] flex-shrink-0 z-10">
+        <header className="hidden md:flex items-center justify-between px-5 h-[52px] bg-white/95 backdrop-blur-sm border-b-[3px] border-b-accent dark:border-b dark:border-b-white/[0.06] dark:bg-gradient-to-r dark:from-navy-strong dark:via-navy dark:to-navy-soft shadow-[0_4px_18px_rgb(61_17_19_/_0.08)] flex-shrink-0 z-10">
           {/* Left: Sidebar toggle + Page title */}
           <div className="flex items-center gap-2 min-w-0">
             {/* Sidebar collapse / expand toggle */}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Removes the saved setup config (%APPDATA%\faida-pos\mode.json) when Faida POS
+  Removes the saved setup config (%APPDATA%\faida-pos\mode.json) when Avi POS
   is uninstalled, so the next fresh install opens the setup wizard instead of
   jumping straight to login. The condition skips upgrades: during a major upgrade
   Windows Installer removes the old product with UPGRADINGPRODUCTCODE set.

@@ -85,7 +85,7 @@ fn parse_response(msg: &str, ip: String) -> Option<DiscoveredServer> {
     let body = &msg["FAIDA_SERVER:".len()..];
     let mut parts = body.splitn(2, ':');
     let port: u16 = parts.next()?.parse().unwrap_or(API_PORT);
-    let hostname = parts.next().unwrap_or("Faida Server").trim().to_string();
+    let hostname = parts.next().unwrap_or("Avi Server").trim().to_string();
     let url = format!("http://{}:{}", ip, port);
     Some(DiscoveredServer { ip, port, hostname, url })
 }

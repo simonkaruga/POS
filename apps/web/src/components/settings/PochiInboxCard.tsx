@@ -41,7 +41,7 @@ export default function PochiInboxCard() {
         <div>
           <h3 id="pochi-inbox-title" className="font-semibold text-gray-900">Pochi la Biashara: confirm payments automatically</h3>
           <p className="text-sm text-gray-600 mt-0.5">
-            Safaricom gives no system access to Pochi, so Faida reads M-PESA's confirmation SMS instead. Your Pochi phone forwards
+            Safaricom gives no system access to Pochi, so Avi reads M-PESA's confirmation SMS instead. Your Pochi phone forwards
             them to a private address; the till then shows each payment as it arrives and refuses codes that never arrived, were
             already used, or did not come from M-PESA.
           </p>
@@ -52,7 +52,7 @@ export default function PochiInboxCard() {
         <div className="flex items-center gap-2 text-sm text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>
       ) : !data?.active ? (
         <div className="space-y-3">
-          <p className="text-sm text-gray-600">Off. The till still takes Pochi: cashiers type the M-Pesa code, and Faida refuses a code that has already paid for another sale.</p>
+          <p className="text-sm text-gray-600">Off. The till still takes Pochi: cashiers type the M-Pesa code, and Avi refuses a code that has already paid for another sale.</p>
           <button
             type="button"
             onClick={() => rotate.mutate()}
@@ -92,7 +92,7 @@ export default function PochiInboxCard() {
             <div className={`rounded-lg p-3 ${data.suspect ? 'bg-red-50' : 'bg-gray-50'}`}><div className="text-gray-500 text-xs">Not from M-PESA</div><div className={`font-semibold ${data.suspect ? 'text-red-700' : 'text-gray-900'}`}>{data.suspect}</div></div>
           </div>
           {data.suspect > 0 && (
-            <p className="flex items-start gap-2 text-sm text-red-700"><AlertTriangle className="w-4 h-4 mt-0.5 flex-none" /> Someone sent your Pochi phone a message pretending to be M-PESA. Faida did not accept it. Check the forwarder only forwards messages from MPESA.</p>
+            <p className="flex items-start gap-2 text-sm text-red-700"><AlertTriangle className="w-4 h-4 mt-0.5 flex-none" /> Someone sent your Pochi phone a message pretending to be M-PESA. Avi did not accept it. Check the forwarder only forwards messages from MPESA.</p>
           )}
 
           <div className="flex flex-wrap gap-2">

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle, Loader2, ShieldCheck, Wallet } from 'lucide-react';
 import { api } from '../../lib/api';
 
-/** A Pochi la Biashara payment M-PESA's SMS told Faida about (see the SMS inbox in Settings). */
+/** A Pochi la Biashara payment M-PESA's SMS told Avi about (see the SMS inbox in Settings). */
 interface PochiArrival {
   id: string;
   code: string;
@@ -71,7 +71,7 @@ export default function PochiPanel({ totalCents, isProcessing, onConfirm }: Prop
         <p className="text-xs text-green-700">
           {inboxOn
             ? 'Payments M-PESA confirms on your Pochi phone appear below. Tap the customer\'s payment, then confirm.'
-            : 'Ask for the M-Pesa message and type its code. Faida refuses a code that has already paid for another sale. Set up the SMS inbox in Settings and payments will appear here by themselves.'}
+            : 'Ask for the M-Pesa message and type its code. Avi refuses a code that has already paid for another sale. Set up the SMS inbox in Settings and payments will appear here by themselves.'}
         </p>
       </div>
 

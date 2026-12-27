@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "🗄️ Setting up Faida POS Database..."
+echo "🗄️ Setting up Avi POS Database..."
 
 # Go to API directory where .env is located
 cd apps/api

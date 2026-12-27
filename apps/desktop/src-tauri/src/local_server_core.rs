@@ -1,4 +1,4 @@
-//! Launches and talks to Faida's local server program (`packages/local-server`, `cli.js`), which runs the private
+//! Launches and talks to Avi's local server program (`packages/local-server`, `cli.js`), which runs the private
 //! PostgreSQL and the API on this computer.
 //!
 //! No Tauri code in this file on purpose: it uses only the standard library and `serde_json`, so its tests build and run
@@ -88,7 +88,7 @@ impl ServerPaths {
         if missing.is_empty() {
             Ok(())
         } else {
-            Err(format!("These parts of the server are missing from this installation: {}. Reinstall Faida POS.", missing.join(", ")))
+            Err(format!("These parts of the server are missing from this installation: {}. Reinstall Avi POS.", missing.join(", ")))
         }
     }
 }
@@ -121,7 +121,7 @@ pub fn ensure_extracted(archive: &Path, versions_dir: &Path, key: &str) -> Resul
 
     let size = std::fs::metadata(archive).map(|m| m.len()).map_err(|e| format!("Cannot read the server package {}: {}", archive.display(), e))?;
     if size < MIN_REAL_ARCHIVE_BYTES {
-        return Err("This build of Faida POS does not include the offline server (it is a developer build). Install the full installer, or set FAIDA_DEV_REPO to run from a checkout.".to_string());
+        return Err("This build of Avi POS does not include the offline server (it is a developer build). Install the full installer, or set FAIDA_DEV_REPO to run from a checkout.".to_string());
     }
     let dest = versions_dir.join(key);
     if dest.join(READY_MARKER).exists() {
@@ -162,7 +162,7 @@ pub fn ensure_extracted(archive: &Path, versions_dir: &Path, key: &str) -> Resul
 /// What to run with.
 #[derive(Clone, Debug, Default)]
 pub struct LaunchOptions {
-    /// Faida's settings/secrets/logs folder; `None` uses the default (C:\ProgramData\Faida). Tests point it at a temp folder.
+    /// Avi's settings/secrets/logs folder; `None` uses the default (C:\ProgramData\Faida). Tests point it at a temp folder.
     pub root_dir: Option<String>,
     /// Folder for the live database; `None` uses the default (C:\ProgramData\Faida\pgdata).
     pub data_dir: Option<String>,

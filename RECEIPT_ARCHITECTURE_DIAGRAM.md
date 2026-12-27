@@ -1,10 +1,10 @@
-# Faida POS Receipt System Architecture
+# Avi POS Receipt System Architecture
 
 ## System Overview
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                         Faida POS Receipt System                       │
+│                         Avi POS Receipt System                       │
 │                                                                         │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐                │
 │  │   THERMAL    │  │   A4 PDF     │  │   A5 PDF     │                │

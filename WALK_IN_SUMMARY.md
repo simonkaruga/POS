@@ -349,9 +349,9 @@ Confusion: None (intuitive)
 ## Support
 
 For questions or implementation help:
-- Email: support@faidapos.co.ke
-- Docs: https://docs.faidapos.co.ke
-- GitHub: https://github.com/faidapos/pos/issues
+- Email: support@avipos.co.ke
+- Docs: https://docs.avipos.co.ke
+- GitHub: https://github.com/simonkaruga/POS/issues
 
 ---
 

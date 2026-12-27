@@ -1,4 +1,4 @@
-# Faida POS — Landing Site
+# Avi POS — Landing Site
 
 The public marketing site and HTML user manual. Plain static HTML — **no build step,
 no framework, no dependencies**.
@@ -22,7 +22,7 @@ Assets (`favicon.png`, `posfav.png`, images) sit alongside the pages.
 
 ## Look
 
-Light Cloud with Faida Blue, the same as the web app. Every page links `tokens.css`, which is
+Light Cloud with Roman red, the same as the web app. Every page links `tokens.css`, which is
 **generated** from [`design/tokens.json`](../../design/tokens.json) by `npm run tokens` (never edit it, and do not
 put a `:root` colour block back in a page). Write colours as `var(--accent)`, `var(--text)`, `var(--green)`; the
 older names (`--bg2`, `--blue`, `--text2`...) are kept as aliases. The user manual gets the same variables from

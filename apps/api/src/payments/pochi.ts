@@ -5,8 +5,8 @@
  * Safaricom's Daraja API covers Till and Paybill shortcodes only; money arriving in a Pochi wallet sends no callback to
  * anyone. The one reliable signal is the confirmation SMS M-PESA sends to the owner's phone.
  *
- * So Faida gives each business a private SMS inbox address. The Pochi phone forwards M-PESA's SMS to it (any SMS-forwarder
- * app can post to a web address), Faida reads the code, amount and payer, and the till matches the sale against what
+ * So Avi gives each business a private SMS inbox address. The Pochi phone forwards M-PESA's SMS to it (any SMS-forwarder
+ * app can post to a web address), Avi reads the code, amount and payer, and the till matches the sale against what
  * has really arrived. Only messages whose sender is M-PESA count: anyone can text the phone a fake "Confirmed" message,
  * so a message from any other sender is kept as SUSPECT and never accepted as payment.
  */
@@ -151,7 +151,7 @@ export async function checkPochiPayments(
         where: { businessId, transactionId: code, transactionType: POCHI_TXN_TYPE },
         select: { id: true, amountCents: true, status: true, customerName: true },
       });
-      if (!arrived) throw new BadRequestException(`No M-PESA message for ${code} has reached Faida yet. Wait a moment for the SMS, then try again, or check the code.`);
+      if (!arrived) throw new BadRequestException(`No M-PESA message for ${code} has reached Avi yet. Wait a moment for the SMS, then try again, or check the code.`);
       if (arrived.status === 'SUSPECT') throw new BadRequestException(`The message for ${code} did not come from M-PESA. Do not accept it as payment.`);
       if (arrived.status !== 'PENDING') throw new ConflictException(`M-Pesa code ${code} has already been used.`);
       if (arrived.amountCents < amountCents) {

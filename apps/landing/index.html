@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Faida POS — Every shilling, counted</title>
+  <title>Avi POS — Every shilling, counted</title>
   <meta name="description" content="The Kenyan point of sale that files every sale to KRA eTIMS, confirms M-Pesa by itself and keeps the whole shop selling when the internet drops. Retail, restaurants, pharmacies, hardware, fuel and hotels. From KES 999 a month, no per-sale or per-user fees." />
-  <meta property="og:title" content="Faida POS — Every shilling, counted" />
+  <meta property="og:title" content="Avi POS — Every shilling, counted" />
   <meta property="og:description" content="eTIMS on every sale, M-Pesa that confirms itself, and a shop that keeps selling offline. Built in Kenya." />
   <meta name="theme-color" content="#3D1113" />
   <link rel="icon" type="image/png" href="posfav.png" />
@@ -231,7 +231,7 @@
     .tick svg { width: 18px; height: 18px; }
     .source { display: inline-flex; gap: 6px; align-items: center; margin-top: 24px; font-size: 14px; color: var(--accent-text); font-weight: 600; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
 
-    /* Only on Faida: an asymmetric bento on night blue. */
+    /* Only on Avi: an asymmetric bento on night blue. */
     .only { background: var(--ink); color: var(--bg); overflow: hidden; }
     .only::before { content: ''; position: absolute; width: 900px; height: 900px; right: -300px; top: -300px; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); pointer-events: none; }
     .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; position: relative; }
@@ -423,7 +423,7 @@
     footer a:hover { color: var(--card); }
     .foot-base { margin-top: 56px; padding-top: 24px; border-top: 1px solid color-mix(in srgb, var(--bg) 10%, transparent); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13.5px; }
 
-    /* Before and after: the shop as it is, and the shop on Faida. */
+    /* Before and after: the shop as it is, and the shop on Avi. */
     .shift { background: var(--card); }
     .shift-rows { border-top: 2px solid var(--text); }
     .shift-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 0 24px; align-items: center; padding: 26px 0; border-bottom: 1px solid var(--border2); }
@@ -492,7 +492,7 @@
     .hero-visual .phone { left: auto; right: -40%; bottom: -26px; }
     .hero-visual .queue { right: auto; left: 8px; top: -58px; }
 
-    /* The counters of Kenya: a mosaic of the shops Faida runs. */
+    /* The counters of Kenya: a mosaic of the shops Avi runs. */
     .counters { background: var(--paper); }
     .mosaic { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: clamp(120px, 14vw, 190px); gap: 14px; }
     .mosaic .photo:nth-child(1) { grid-column: span 6; grid-row: span 3; }
@@ -630,9 +630,9 @@
 
 <header class="nav" id="nav">
   <div class="wrap nav-inner">
-    <a class="brand" href="index.html" aria-label="Faida POS home"><img src="posfav.png" alt="" width="34" height="34" />Faida <b>POS</b></a>
+    <a class="brand" href="index.html" aria-label="Avi POS home"><img src="posfav.png" alt="" width="34" height="34" />Avi <b>POS</b></a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#only">Why Faida</a>
+      <a href="#only">Why Avi</a>
       <a href="#industries">Industries</a>
       <a href="#cost">Cost</a>
       <a href="#pricing">Pricing</a>
@@ -647,7 +647,7 @@
   </div>
 </header>
 <div id="mobile-menu" aria-label="Menu">
-  <a href="#only">Why Faida</a>
+  <a href="#only">Why Avi</a>
   <a href="#industries">Industries</a>
   <a href="#cost">What it costs</a>
   <a href="#pricing">Pricing</a>
@@ -667,7 +667,7 @@
       <div class="kicker fade-in"><span class="dot"></span><span>KRA eTIMS · M-Pesa Daraja · Built in Kenya</span></div>
       <h1><span class="line"><span>Every shilling,</span></span><span class="line"><span><em>counted.</em></span></span></h1>
       <p class="swahili fade-in d1">Kila shilingi, inahesabiwa.</p>
-      <p class="lede fade-in d2">Faida means profit. It's the till that protects it: every sale filed to KRA as it happens, every M-Pesa payment confirmed by the till itself, and a shop that keeps selling when the internet goes down.</p>
+      <p class="lede fade-in d2">Avi is the till that protects your profit: every sale filed to KRA as it happens, every M-Pesa payment confirmed by the till itself, and a shop that keeps selling when the internet goes down.</p>
       <div class="hero-actions fade-in d3">
         <a class="btn btn-spark btn-lg" href="https://faida-pos.vercel.app/login?mode=register">Start free for 14 days<svg><use href="#i-arrow"/></svg></a>
         <a class="btn btn-ghost btn-lg" href="#pricing">See pricing</a>
@@ -687,7 +687,7 @@
       </picture>
     </figure>
     <span class="hero-tag" aria-hidden="true"><b>Mama Njeri's Duka</b>Kahawa West · Till 1</span>
-    <div class="till" id="till" data-offline="false" aria-label="Animated example of a sale on Faida POS">
+    <div class="till" id="till" data-offline="false" aria-label="Animated example of a sale on Avi POS">
       <div class="till-card">
         <div class="till-top"><span>TILL 1 · MAMA NJERI'S DUKA</span><span class="net" id="net"><i></i><span id="net-label">Online</span></span></div>
         <div class="receipt" aria-hidden="true">
@@ -713,7 +713,7 @@
 </section>
 
 <!-- ── 2. Promises strip ───────────────────────────────── -->
-<div class="strip" aria-label="Faida promises">
+<div class="strip" aria-label="Avi promises">
   <div class="marquee">
     <ul><li>eTIMS on every sale</li><li>M-Pesa that confirms itself</li><li>Sells offline</li><li>No fee per sale</li><li>No fee per user</li><li>Any phone, tablet or PC</li><li>PAYE · SHIF · NSSF · Housing Levy</li><li>Pochi la Biashara confirmed</li><li>Supplier eTIMS invoices</li><li>Pay monthly or once</li><li>Prices on the page</li><li>WhatsApp reply in 2 hours</li><li>Free setup help</li></ul>
     <ul aria-hidden="true"><li>eTIMS on every sale</li><li>M-Pesa that confirms itself</li><li>Sells offline</li><li>No fee per sale</li><li>No fee per user</li><li>Any phone, tablet or PC</li><li>PAYE · SHIF · NSSF · Housing Levy</li><li>Pochi la Biashara confirmed</li><li>Supplier eTIMS invoices</li><li>Pay monthly or once</li><li>Prices on the page</li><li>WhatsApp reply in 2 hours</li><li>Free setup help</li></ul>
@@ -753,8 +753,8 @@
         <a class="source" href="https://www.kra.go.ke/news-center/public-notices/2323-validation-of-income-and-expenses-in-the-income-tax-returns" target="_blank" rel="noopener">Read KRA's public notice<svg width="14" height="14"><use href="#i-arrow"/></svg></a>
       </div>
       <ul class="checks reveal" data-d="2">
-        <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Your purchases covered too.</b> Faida fetches every eTIMS invoice your suppliers filed against your PIN, lets you confirm each one to KRA in a tap, and lists the goods you received with no eTIMS invoice behind them, so you can chase the supplier before you file.</span></li>
-        <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Every sale filed as it happens.</b> Faida speaks KRA's eTIMS OSCU v2.0 directly, so the receipt in your customer's hand is already on KRA's record.</span></li>
+        <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Your purchases covered too.</b> Avi fetches every eTIMS invoice your suppliers filed against your PIN, lets you confirm each one to KRA in a tap, and lists the goods you received with no eTIMS invoice behind them, so you can chase the supplier before you file.</span></li>
+        <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Every sale filed as it happens.</b> Avi speaks KRA's eTIMS OSCU v2.0 directly, so the receipt in your customer's hand is already on KRA's record.</span></li>
         <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>No lost invoices when the line drops.</b> Unfiled receipts are marked and sent automatically once you're back online.</span></li>
         <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Customer PIN on the invoice.</b> Business buyers get a tax invoice with their KRA PIN, the kind their own return needs.</span></li>
         <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>VAT return ready for iTax.</b> Export the month's VAT return in the format iTax asks for, not a spreadsheet to retype.</span></li>
@@ -763,22 +763,22 @@
   </div>
 </section>
 
-<!-- ── 4. Only on Faida ────────────────────────────────── -->
+<!-- ── 4. Only on Avi ────────────────────────────────── -->
 <section class="only on-dark pad" id="only">
   <div class="wrap">
     <div class="sec-head">
       <div>
-        <span class="eyebrow reveal">Only on Faida</span>
+        <span class="eyebrow reveal">Only on Avi</span>
         <h2 class="reveal" data-d="1">What other tills <span class="spark">don't</span> do.</h2>
       </div>
-      <p class="lede reveal" data-d="2">Most Kenyan POS systems stop at "ring it up and print". Faida was built for the problems Kenyan businesses actually have.</p>
+      <p class="lede reveal" data-d="2">Most Kenyan POS systems stop at "ring it up and print". Avi was built for the problems Kenyan businesses actually have.</p>
     </div>
 
     <div class="bento">
       <article class="tile t-a reveal">
-        <span class="num">01 · FAIDA DESKTOP</span>
+        <span class="num">01 · AVI DESKTOP</span>
         <h3>The whole shop keeps selling with no internet.</h3>
-        <p>Other systems keep one device going and sync later. Faida Desktop runs its own database server in your shop: every till on your local network keeps selling, sharing stock and printing receipts with the internet completely off. It also backs itself up every night and checks each backup.</p>
+        <p>Other systems keep one device going and sync later. Avi Desktop runs its own database server in your shop: every till on your local network keeps selling, sharing stock and printing receipts with the internet completely off. It also backs itself up every night and checks each backup.</p>
         <div class="lan" aria-hidden="true">
           <div class="node"><svg><use href="#i-monitor"/></svg></div><div class="wire"></div>
           <div class="node server"><svg><use href="#i-server"/></svg></div><div class="wire"></div>
@@ -791,7 +791,7 @@
       <article class="tile t-b reveal" data-d="1">
         <span class="num">02 · M-PESA</span>
         <h3>M-Pesa that reconciles itself.</h3>
-        <p>The till sends the prompt and confirms the payment itself. Money sent straight to your Till, Paybill or Pochi la Biashara lands in Faida too, ready to match to its sale in one tap. No more evening spent ticking off SMS messages.</p>
+        <p>The till sends the prompt and confirms the payment itself. Money sent straight to your Till, Paybill or Pochi la Biashara lands in Avi too, ready to match to its sale in one tap. No more evening spent ticking off SMS messages.</p>
         <div class="match" aria-hidden="true">
           <div><span>QKT7XH2 · KES 1,160</span><b>✓ Sale #0042</b></div>
           <div><span>QKT7Y01 · KES 450</span><b>✓ Sale #0043</b></div>
@@ -821,7 +821,7 @@
       <article class="tile t-d reveal">
         <span class="num">05 · SUPPLIER eTIMS INVOICES</span>
         <h3>Proof for every shilling you spend.</h3>
-        <p>KRA now checks your expenses against eTIMS. Faida pulls in every invoice your suppliers filed against your KRA PIN, you confirm the real ones, and it flags the deliveries that have no eTIMS invoice yet, with the supplier's number to call.</p>
+        <p>KRA now checks your expenses against eTIMS. Avi pulls in every invoice your suppliers filed against your KRA PIN, you confirm the real ones, and it flags the deliveries that have no eTIMS invoice yet, with the supplier's number to call.</p>
         <div class="match" aria-hidden="true">
           <div><span>Bamburi Distributors · #1201</span><b>✓ KES 78,000</b></div>
           <div><span>Mabati Rolling · PO-00001</span><b style="color:var(--orange-soft)">No eTIMS invoice</b></div>
@@ -831,7 +831,7 @@
       <article class="tile t-b t-photo reveal" data-d="1">
         <span class="num">06 · POCHI LA BIASHARA</span>
         <h3>Pochi payments, confirmed.</h3>
-        <p>Safaricom offers no system access to Pochi, so most tills just trust the customer's phone. Faida reads M-PESA's own confirmation SMS: the payment pops up at the till in seconds, a code can never pay twice, and a fake "Confirmed" message is caught.</p>
+        <p>Safaricom offers no system access to Pochi, so most tills just trust the customer's phone. Avi reads M-PESA's own confirmation SMS: the payment pops up at the till in seconds, a code can never pay twice, and a fake "Confirmed" message is caught.</p>
         <div class="match" aria-hidden="true">
           <div><span>MARY WANJIKU · KES 450</span><b>✓ From M-PESA</b></div>
           <div><span>FAKE SENDER · KES 450</span><b style="color:var(--orange-soft)">✗ Not M-PESA</b></div>
@@ -863,18 +863,18 @@
     <div class="sec-head">
       <div>
         <span class="eyebrow reveal">Before and after</span>
-        <h2 class="reveal" data-d="1">The shop you run today.<br/><span class="accent-word">The shop on Faida.</span></h2>
+        <h2 class="reveal" data-d="1">The shop you run today.<br/><span class="accent-word">The shop on Avi.</span></h2>
       </div>
-      <p class="lede reveal" data-d="2">If any of the left-hand column sounds familiar, that is the money Faida is built to keep.</p>
+      <p class="lede reveal" data-d="2">If any of the left-hand column sounds familiar, that is the money Avi is built to keep.</p>
     </div>
-    <div class="shift-head" aria-hidden="true"><span>The old way</span><span></span><span>With Faida</span></div>
+    <div class="shift-head" aria-hidden="true"><span>The old way</span><span></span><span>With Avi</span></div>
     <div class="shift-rows">
-      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Stock</b>Counting the shelves on a Sunday, and the numbers never match the book.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Stock goes down with every sale. You see what is running low before a customer asks for it.</p></div>
-      <div class="shift-row reveal"><p class="was" style="margin:0"><b>M-Pesa</b>“Nimetuma.” The cashier squints at a phone screen and hopes the message is real.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>The till confirms the payment itself. A fake “Confirmed” SMS cannot fool it, on Till, Paybill or Pochi.</p></div>
-      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Cash</b>The drawer is short at closing and nobody knows which sale it was.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Every sale, void and discount sits under a staff PIN, and the shift report lands in your email when the till closes.</p></div>
-      <div class="shift-row reveal"><p class="was" style="margin:0"><b>KRA</b>A receipt book, a worried accountant and a pile of invoices before you file.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Every sale filed to eTIMS as it happens. Supplier invoices checked. The VAT return exported in the format iTax asks for.</p></div>
-      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Debts</b>Who owes what lives in the back of an exercise book.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Credit sits on the customer's account, paid in part or in full, so you always know who owes what.</p></div>
-      <div class="shift-row reveal"><p class="was" style="margin:0"><b>You</b>Calling the shop to ask how today is going.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Today's sales, open tills and cash expected, live on your phone, wherever you are.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Stock</b>Counting the shelves on a Sunday, and the numbers never match the book.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Avi</b>Stock goes down with every sale. You see what is running low before a customer asks for it.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>M-Pesa</b>“Nimetuma.” The cashier squints at a phone screen and hopes the message is real.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Avi</b>The till confirms the payment itself. A fake “Confirmed” SMS cannot fool it, on Till, Paybill or Pochi.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Cash</b>The drawer is short at closing and nobody knows which sale it was.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Avi</b>Every sale, void and discount sits under a staff PIN, and the shift report lands in your email when the till closes.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>KRA</b>A receipt book, a worried accountant and a pile of invoices before you file.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Avi</b>Every sale filed to eTIMS as it happens. Supplier invoices checked. The VAT return exported in the format iTax asks for.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Debts</b>Who owes what lives in the back of an exercise book.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Avi</b>Credit sits on the customer's account, paid in part or in full, so you always know who owes what.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>You</b>Calling the shop to ask how today is going.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Avi</b>Today's sales, open tills and cash expected, live on your phone, wherever you are.</p></div>
     </div>
   </div>
 </section>
@@ -887,7 +887,7 @@
         <span class="eyebrow reveal">Built for your counter</span>
         <h2 class="reveal" data-d="1">Pick your business.</h2>
       </div>
-      <p class="lede reveal" data-d="2">The same Faida, set up the way your trade works. Here is what you get on day one.</p>
+      <p class="lede reveal" data-d="2">The same Avi, set up the way your trade works. Here is what you get on day one.</p>
     </div>
 
     <div class="ind-tabs reveal" role="tablist" aria-label="Business types" id="ind-tabs">
@@ -942,7 +942,7 @@
     <div class="reveal" data-d="2">
       <div class="bars" aria-live="polite">
         <div class="bar faida">
-          <div class="bar-top"><span>Faida Starter, flat</span><b id="b-faida">KES 999</b></div>
+          <div class="bar-top"><span>Avi Starter, flat</span><b id="b-faida">KES 999</b></div>
           <div class="bar-track"><div class="bar-fill" id="f-faida"></div></div>
         </div>
         <div class="bar">
@@ -954,8 +954,8 @@
           <div class="bar-track"><div class="bar-fill" id="f-pct"></div></div>
         </div>
       </div>
-      <p class="saving" id="saving">With Faida you keep <b>KES 0</b> more every year.</p>
-      <p class="fine">Monthly costs over 30 trading days. The per-sale and percentage models are typical of fee-based POS offers in Kenya, shown for illustration. They are not quotes from any one provider. Faida never charges per sale or per user.</p>
+      <p class="saving" id="saving">With Avi you keep <b>KES 0</b> more every year.</p>
+      <p class="fine">Monthly costs over 30 trading days. The per-sale and percentage models are typical of fee-based POS offers in Kenya, shown for illustration. They are not quotes from any one provider. Avi never charges per sale or per user.</p>
     </div>
   </div>
 </section>
@@ -973,7 +973,7 @@
           <button type="button" aria-pressed="false" data-bill="once">Pay once</button>
         </div>
       </div>
-      <p class="lede reveal" data-d="2">Every price is on this page. No setup fee, no per-sale fee, no charge for adding staff. Pay monthly or yearly with M-Pesa or card, or buy Faida Desktop once and own it.</p>
+      <p class="lede reveal" data-d="2">Every price is on this page. No setup fee, no per-sale fee, no charge for adding staff. Pay monthly or yearly with M-Pesa or card, or buy Avi Desktop once and own it.</p>
     </div>
 
     <div class="plans">
@@ -981,7 +981,7 @@
         <span class="p-name">Free</span>
         <div class="p-price">KES 0</div>
         <div class="p-day">Free, always</div>
-        <p class="p-for">Try Faida properly on a small counter.</p>
+        <p class="p-for">Try Avi properly on a small counter.</p>
         <ul>
           <li><svg><use href="#i-check"/></svg>200 sales a month</li>
           <li><svg><use href="#i-check"/></svg>Stock &amp; customers</li>
@@ -1055,7 +1055,7 @@
           <li><svg><use href="#i-check"/></svg>Franchise &amp; custom roles</li>
           <li><svg><use href="#i-check"/></svg>Demand forecasting</li>
         </ul>
-        <a class="btn btn-ghost" href="mailto:hello@faidapos.co.ke?subject=Faida%20Enterprise">Talk to us</a>
+        <a class="btn btn-ghost" href="mailto:hello@avipos.co.ke?subject=Avi%20Enterprise">Talk to us</a>
       </article>
     </div>
 
@@ -1063,11 +1063,11 @@
       <div class="once-head">
         <span class="eyebrow">No subscription</span>
         <h3>Buy it once. It's yours.</h3>
-        <p>For shops that would rather own their till than rent it. A pay-once licence runs Faida Desktop on your own computers, offline, for as long as you like.</p>
-        <a class="btn btn-spark" href="https://wa.me/254797033513?text=Hello%20Faida%2C%20I%20would%20like%20to%20buy%20a%20pay-once%20licence%20for%20Faida%20Desktop." target="_blank" rel="noopener">Buy a licence on WhatsApp<svg><use href="#i-arrow"/></svg></a>
+        <p>For shops that would rather own their till than rent it. A pay-once licence runs Avi Desktop on your own computers, offline, for as long as you like.</p>
+        <a class="btn btn-spark" href="https://wa.me/254797033513?text=Hello%20Avi%2C%20I%20would%20like%20to%20buy%20a%20pay-once%20licence%20for%20Avi%20Desktop." target="_blank" rel="noopener">Buy a licence on WhatsApp<svg><use href="#i-arrow"/></svg></a>
       </div>
       <ul class="once-list">
-        <li><b>What you get</b>Faida Desktop on your shop's computers, with every till on your network, eTIMS, M-Pesa, Pochi and your plan's features. Updates and KRA changes included for the first year.</li>
+        <li><b>What you get</b>Avi Desktop on your shop's computers, with every till on your network, eTIMS, M-Pesa, Pochi and your plan's features. Updates and KRA changes included for the first year.</li>
         <li><b>After year one</b>It keeps working, forever. Add the optional yearly care plan to keep getting updates, KRA rule changes and support. Skip it and keep the version you have.</li>
         <li><b>Good to know</b>A licence is for one shop and is tied to its computers. Branches in different towns, the field agent and customer ordering apps, and the web app need a monthly or yearly plan.</li>
         <li><b>How to buy</b>Message us on WhatsApp, pay by M-Pesa, and your licence key arrives the same day. Try the full system free for 14 days first.</li>
@@ -1077,7 +1077,7 @@
     <div class="price-notes">
       <div class="reveal"><b>No hidden fees</b>No setup fee, no per-sale fee, no per-user fee. The price is the price.</div>
       <div class="reveal" data-d="1"><b>Your hardware</b>Use the phone, tablet or PC you already have, with any 58 or 80 mm thermal printer.</div>
-      <div class="reveal" data-d="2"><b>Rather pay once?</b>Pick "Pay once" above: own Faida Desktop outright, with an optional yearly care plan.</div>
+      <div class="reveal" data-d="2"><b>Rather pay once?</b>Pick "Pay once" above: own Avi Desktop outright, with an optional yearly care plan.</div>
       <div class="reveal" data-d="3"><b>Your data stays</b>Change plans or stop paying and your records are kept. Downgrading never deletes data.</div>
     </div>
   </div>
@@ -1091,11 +1091,11 @@
         <span class="eyebrow reveal">Side by side</span>
         <h2 class="reveal" data-d="1">The honest comparison.</h2>
       </div>
-      <p class="lede reveal" data-d="2">What you typically get from the other kinds of till on the Kenyan market, and what you get with Faida.</p>
+      <p class="lede reveal" data-d="2">What you typically get from the other kinds of till on the Kenyan market, and what you get with Avi.</p>
     </div>
     <div class="table-wrap reveal">
       <table>
-        <thead><tr><th scope="col">What matters</th><th scope="col" class="us">Faida POS</th><th scope="col">Typical subscription POS</th><th scope="col">Free POS apps</th></tr></thead>
+        <thead><tr><th scope="col">What matters</th><th scope="col" class="us">Avi POS</th><th scope="col">Typical subscription POS</th><th scope="col">Free POS apps</th></tr></thead>
         <tbody>
           <tr><td>eTIMS filing on every sale</td><td class="us"><span class="yes">✓</span> Automatic, OSCU v2.0</td><td>Varies, sometimes an add-on</td><td class="no">Usually not</td></tr>
           <tr><td>M-Pesa confirmed by the till</td><td class="us"><span class="yes">✓</span> STK push, plus Till/Paybill capture</td><td>Often a manual check</td><td class="no">Rarely</td></tr>
@@ -1125,7 +1125,7 @@
       <p class="lede reveal" data-d="2">No technician, no installation day, no new hardware to buy. And if you would rather not type in your stock, we do it for you.</p>
     </div>
     <div class="step-row">
-      <div class="step reveal"><div class="n">01</div><h3>Sign up</h3><p>Your business name and one tap for the kind of shop it is. Faida sets up the right till, menu or pumps for you. Fourteen days free, no card.</p></div>
+      <div class="step reveal"><div class="n">01</div><h3>Sign up</h3><p>Your business name and one tap for the kind of shop it is. Avi sets up the right till, menu or pumps for you. Fourteen days free, no card.</p></div>
       <div class="step reveal" data-d="1"><div class="n">02</div><h3>Send us your stock</h3><p>An Excel sheet, a printout, even a photo of your price book. WhatsApp it to us and we load it for you, free. Or import it yourself in a minute.</p></div>
       <div class="step reveal" data-d="2"><div class="n">03</div><h3>Ring up a sale</h3><p>On the phone, tablet or PC you already own. We help you connect M-Pesa and eTIMS on a call. Give staff their own PINs and let them sell.</p></div>
     </div>
@@ -1152,8 +1152,8 @@
       <div class="help-card wa reveal">
         <span class="hours">WHATSAPP · MON–SAT · 8AM–8PM</span>
         <div class="promise">Under 2 hours.</div>
-        <p>Send a message, a screenshot or a voice note. Someone who knows Faida replies within two hours during working hours, in English or Kiswahili.</p>
-        <a class="btn btn-wa" href="https://wa.me/254797033513?text=Habari%2C%20I%20have%20a%20question%20about%20Faida%20POS" target="_blank" rel="noopener">Chat on WhatsApp<svg><use href="#i-arrow"/></svg></a>
+        <p>Send a message, a screenshot or a voice note. Someone who knows Avi replies within two hours during working hours, in English or Kiswahili.</p>
+        <a class="btn btn-wa" href="https://wa.me/254797033513?text=Habari%2C%20I%20have%20a%20question%20about%20Avi%20POS" target="_blank" rel="noopener">Chat on WhatsApp<svg><use href="#i-arrow"/></svg></a>
       </div>
       <div class="help-card reveal" data-d="1">
         <h3>Setup, done with you</h3>
@@ -1168,14 +1168,14 @@
       </div>
       <div class="help-card reveal" data-d="2">
         <h3>Hardware that works</h3>
-        <p>Use what you have. If you are buying, these work with Faida:</p>
+        <p>Use what you have. If you are buying, these work with Avi:</p>
         <ul>
           <li>58 or 80 mm thermal receipt printer (ESC/POS), USB, network or Bluetooth</li>
           <li>Any USB barcode scanner, or the phone camera</li>
           <li>Cash drawer that opens from the printer</li>
           <li>Weighing scale and customer display</li>
         </ul>
-        <a class="btn btn-ghost" href="https://wa.me/254797033513?text=Habari%2C%20what%20hardware%20should%20I%20buy%20for%20Faida%3F" target="_blank" rel="noopener">Ask what to buy<svg><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-ghost" href="https://wa.me/254797033513?text=Habari%2C%20what%20hardware%20should%20I%20buy%20for%20Avi%3F" target="_blank" rel="noopener">Ask what to buy<svg><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </div>
@@ -1197,7 +1197,7 @@
         <ul class="checks">
           <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Download everything, on every plan.</b> Products, sales, customers, suppliers, expenses and staff, as spreadsheets that open in Excel, or as one backup file.</span></li>
           <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Even after you stop paying.</b> If your plan ends, the download still works. Your records are never held back.</span></li>
-          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Backed up every night.</b> Cloud data is copied nightly and each copy kept for 30 days. Faida Desktop backs up to a folder you choose, in your shop.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Backed up every night.</b> Cloud data is copied nightly and each copy kept for 30 days. Avi Desktop backs up to a folder you choose, in your shop.</span></li>
           <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Locked down.</b> M-Pesa and eTIMS keys are stored encrypted, every action is recorded under a staff PIN, and we follow Kenya's <a href="kdpa.html">Data Protection Act</a>.</span></li>
           <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Stop any time.</b> No contract. Cancel from Settings.</span></li>
         </ul>
@@ -1227,12 +1227,12 @@
       <p class="lede reveal" data-d="2">Start in your browser today. Add the desktop edition for a shop that never stops, and Android apps for the people who sell away from the counter.</p>
     </div>
     <div class="app-grid">
-      <div class="app reveal"><svg class="ic"><use href="#i-monitor"/></svg><h3>Web app</h3><p>Runs in any modern browser on a laptop, tablet or PC. Install it like an app and it keeps selling offline.</p><a href="https://faida-pos.vercel.app/login?mode=register">Open Faida<svg><use href="#i-arrow"/></svg></a></div>
-      <div class="app reveal" data-d="1"><svg class="ic"><use href="#i-server"/></svg><h3>Faida Desktop</h3><p>Windows app with its own local server, every till on the network, direct printer and cash drawer, nightly backups.</p><a href="https://github.com/simonkaruga/POS/releases/latest">Download for Windows<svg><use href="#i-down"/></svg></a></div>
-      <div class="app reveal" data-d="2"><svg class="ic"><use href="#i-phone"/></svg><h3>Faida Cashier</h3><p>The full till on an Android phone: scanning, M-Pesa, offline queue and X-reports for pop-ups and market days.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-pos-cashier.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
-      <div class="app reveal"><svg class="ic"><use href="#i-route"/></svg><h3>Faida Agent</h3><p>Field reps run their route: call plan, new shops tagged by GPS, orders, cash and M-Pesa collections, commission.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-agent.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
-      <div class="app reveal" data-d="1"><svg class="ic"><use href="#i-truck"/></svg><h3>Faida Driver</h3><p>Riders see their deliveries, navigate with Google Maps or Waze, and capture proof of delivery.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-driver.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
-      <div class="app reveal" data-d="2"><svg class="ic"><use href="#i-bag"/></svg><h3>Faida Order</h3><p>Your customers browse, order and track from their own phone, and collect loyalty points as they go.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-order-customer.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
+      <div class="app reveal"><svg class="ic"><use href="#i-monitor"/></svg><h3>Web app</h3><p>Runs in any modern browser on a laptop, tablet or PC. Install it like an app and it keeps selling offline.</p><a href="https://faida-pos.vercel.app/login?mode=register">Open Avi<svg><use href="#i-arrow"/></svg></a></div>
+      <div class="app reveal" data-d="1"><svg class="ic"><use href="#i-server"/></svg><h3>Avi Desktop</h3><p>Windows app with its own local server, every till on the network, direct printer and cash drawer, nightly backups.</p><a href="https://github.com/simonkaruga/POS/releases/latest">Download for Windows<svg><use href="#i-down"/></svg></a></div>
+      <div class="app reveal" data-d="2"><svg class="ic"><use href="#i-phone"/></svg><h3>Avi Cashier</h3><p>The full till on an Android phone: scanning, M-Pesa, offline queue and X-reports for pop-ups and market days.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-pos-cashier.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
+      <div class="app reveal"><svg class="ic"><use href="#i-route"/></svg><h3>Avi Agent</h3><p>Field reps run their route: call plan, new shops tagged by GPS, orders, cash and M-Pesa collections, commission.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-agent.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
+      <div class="app reveal" data-d="1"><svg class="ic"><use href="#i-truck"/></svg><h3>Avi Driver</h3><p>Riders see their deliveries, navigate with Google Maps or Waze, and capture proof of delivery.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-driver.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
+      <div class="app reveal" data-d="2"><svg class="ic"><use href="#i-bag"/></svg><h3>Avi Order</h3><p>Your customers browse, order and track from their own phone, and collect loyalty points as they go.</p><a href="https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-order-customer.apk">Download APK<svg><use href="#i-down"/></svg></a></div>
     </div>
   </div>
 </section>
@@ -1245,7 +1245,7 @@
         <span class="eyebrow reveal">Guides</span>
         <h2 class="reveal" data-d="1">Straight answers.</h2>
       </div>
-      <p class="lede reveal" data-d="2">What Kenyan shop owners ask us most, written down. Useful whether or not you use Faida.</p>
+      <p class="lede reveal" data-d="2">What Kenyan shop owners ask us most, written down. Useful whether or not you use Avi.</p>
     </div>
     <div class="guide-grid">
       <a class="guide reveal" href="guide-kra-etims-2026.html"><span class="kind">KRA · 6 min read</span><h3>KRA now checks your return against eTIMS. What to do.</h3><p>What changed on 1 January 2026, which of your sales and expenses it touches, and a checklist before you file.</p><span class="go">Read the guide<svg><use href="#i-arrow"/></svg></span></a>
@@ -1264,16 +1264,16 @@
       <p class="lede reveal" data-d="2" style="margin-top:24px;">Something else? <a href="https://wa.me/254797033513" target="_blank" rel="noopener">WhatsApp us</a> (we reply within two hours, Monday to Saturday, 8am to 8pm), call <a href="tel:+254797033513">+254 797 033 513</a>, or read the <a href="setup-guide.html">setup guide</a>.</p>
     </div>
     <div class="reveal" data-d="1">
-      <details><summary>Does Faida really work without internet?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes. In the browser, sales are saved on the device and sent when the connection returns. Faida Desktop goes further: it runs its own database server in your shop, so every till on your local network keeps selling, sharing stock and printing receipts with the internet completely off.</p></details>
-      <details><summary>Is it KRA eTIMS compliant?<i><svg><use href="#i-plus"/></svg></i></summary><p>Faida connects to KRA's eTIMS using the OSCU v2.0 specification. Each sale is filed as it is paid. If the line is down, the receipt is marked as pending and filed automatically once you're back online. Voids and credit notes are filed the KRA way too.</p></details>
-      <details><summary>How does M-Pesa work?<i><svg><use href="#i-plus"/></svg></i></summary><p>Faida uses Safaricom's Daraja API. The cashier enters the amount, the customer gets the payment prompt on their phone, and the till confirms when it's paid. Payments customers send straight to your Till or Paybill also arrive in Faida, ready to match to their sale. Cards, bank transfers, gift cards and split payments work too.</p></details>
-      <details><summary>I take payments on Pochi la Biashara. Does that work?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes. Safaricom gives no system access to Pochi, so Faida reads M-PESA's own confirmation SMS. Your Pochi phone forwards them to a private address with any SMS-forwarder app (setup takes five minutes, in Settings, M-Pesa). Payments then appear at the till within seconds. Faida never lets one code pay for two sales, and ignores messages that were not sent by M-PESA, so a fake "Confirmed" text cannot fool your cashier. Without the forwarder, cashiers type the code and Faida still blocks reused codes.</p></details>
-      <details><summary>What are supplier eTIMS invoices?<i><svg><use href="#i-plus"/></svg></i></summary><p>When a supplier sells to you with your KRA PIN on the invoice, that invoice is on eTIMS. From 2026 KRA checks your tax return's expenses against those invoices. Faida fetches them every morning, lets you confirm each one to KRA, links it to the purchase order it paid for, and shows the deliveries that have no eTIMS invoice yet, so you know which suppliers to chase before you file.</p></details>
-      <details><summary>Can I pay once instead of every month?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes, with Faida Desktop. Starter is KES 14,999, Growth KES 34,999 and Pro KES 64,999, once. You get the first year of updates and KRA changes; after that an optional care plan keeps them coming. A licence is for one shop and its computers. Branches in other towns, the mobile agent and customer apps, and the web app need a monthly or yearly plan.</p></details>
-      <details><summary>What hardware do I need?<i><svg><use href="#i-plus"/></svg></i></summary><p>None that you have to buy from us. Faida runs on any modern phone, tablet, laptop or PC. Any 58 or 80 mm thermal receipt printer works, as do USB and camera barcode scanners, cash drawers, scales and a customer display.</p></details>
+      <details><summary>Does Avi really work without internet?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes. In the browser, sales are saved on the device and sent when the connection returns. Avi Desktop goes further: it runs its own database server in your shop, so every till on your local network keeps selling, sharing stock and printing receipts with the internet completely off.</p></details>
+      <details><summary>Is it KRA eTIMS compliant?<i><svg><use href="#i-plus"/></svg></i></summary><p>Avi connects to KRA's eTIMS using the OSCU v2.0 specification. Each sale is filed as it is paid. If the line is down, the receipt is marked as pending and filed automatically once you're back online. Voids and credit notes are filed the KRA way too.</p></details>
+      <details><summary>How does M-Pesa work?<i><svg><use href="#i-plus"/></svg></i></summary><p>Avi uses Safaricom's Daraja API. The cashier enters the amount, the customer gets the payment prompt on their phone, and the till confirms when it's paid. Payments customers send straight to your Till or Paybill also arrive in Avi, ready to match to their sale. Cards, bank transfers, gift cards and split payments work too.</p></details>
+      <details><summary>I take payments on Pochi la Biashara. Does that work?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes. Safaricom gives no system access to Pochi, so Avi reads M-PESA's own confirmation SMS. Your Pochi phone forwards them to a private address with any SMS-forwarder app (setup takes five minutes, in Settings, M-Pesa). Payments then appear at the till within seconds. Avi never lets one code pay for two sales, and ignores messages that were not sent by M-PESA, so a fake "Confirmed" text cannot fool your cashier. Without the forwarder, cashiers type the code and Avi still blocks reused codes.</p></details>
+      <details><summary>What are supplier eTIMS invoices?<i><svg><use href="#i-plus"/></svg></i></summary><p>When a supplier sells to you with your KRA PIN on the invoice, that invoice is on eTIMS. From 2026 KRA checks your tax return's expenses against those invoices. Avi fetches them every morning, lets you confirm each one to KRA, links it to the purchase order it paid for, and shows the deliveries that have no eTIMS invoice yet, so you know which suppliers to chase before you file.</p></details>
+      <details><summary>Can I pay once instead of every month?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes, with Avi Desktop. Starter is KES 14,999, Growth KES 34,999 and Pro KES 64,999, once. You get the first year of updates and KRA changes; after that an optional care plan keeps them coming. A licence is for one shop and its computers. Branches in other towns, the mobile agent and customer apps, and the web app need a monthly or yearly plan.</p></details>
+      <details><summary>What hardware do I need?<i><svg><use href="#i-plus"/></svg></i></summary><p>None that you have to buy from us. Avi runs on any modern phone, tablet, laptop or PC. Any 58 or 80 mm thermal receipt printer works, as do USB and camera barcode scanners, cash drawers, scales and a customer display.</p></details>
       <details><summary>Are there any fees on top of the plan?<i><svg><use href="#i-plus"/></svg></i></summary><p>No. There is no setup fee, no charge per sale and no charge per user. Yearly billing costs ten months' price for twelve months. Safaricom's own M-Pesa charges are between you and Safaricom, as they are with any till.</p></details>
       <details><summary>Can I change plans or stop?<i><svg><use href="#i-plus"/></svg></i></summary><p>Any time, from Settings. Upgrades start straight away. Downgrades take effect at the end of the period you've paid for. Your data is kept either way, and you can download all of it as spreadsheets at any time, even after your plan ends. See our <a href="terms.html">terms</a> for the details.</p></details>
-      <details><summary>How is my data protected?<i><svg><use href="#i-plus"/></svg></i></summary><p>Saved M-Pesa and eTIMS credentials are encrypted. Every action is recorded under a staff PIN, screens lock when idle, and two-factor sign-in is available. Faida follows Kenya's Data Protection Act, including customer deletion requests. Read our <a href="kdpa.html">KDPA statement</a>.</p></details>
+      <details><summary>How is my data protected?<i><svg><use href="#i-plus"/></svg></i></summary><p>Saved M-Pesa and eTIMS credentials are encrypted. Every action is recorded under a staff PIN, screens lock when idle, and two-factor sign-in is available. Avi follows Kenya's Data Protection Act, including customer deletion requests. Read our <a href="kdpa.html">KDPA statement</a>.</p></details>
     </div>
   </div>
 </section>
@@ -1282,7 +1282,7 @@
 <section class="final pad">
   <div class="wrap">
     <span class="made reveal"><i></i>Made in Kenya, for Kenyan business</span>
-    <h2 class="reveal">Open the till.<br/><span>Keep the faida.</span></h2>
+    <h2 class="reveal">Open the till.<br/><span>Keep every shilling.</span></h2>
     <p class="reveal" data-d="1">Fourteen days of the full system, free. No card, no setup fee, no technician. Just your shop, selling.</p>
     <div class="hero-actions reveal" data-d="2">
       <a class="btn btn-navy btn-lg" href="https://faida-pos.vercel.app/login?mode=register">Start free for 14 days<svg><use href="#i-arrow"/></svg></a>
@@ -1297,14 +1297,14 @@
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <a class="brand" href="index.html"><img src="posfav.png" alt="" width="34" height="34" />Faida <b>POS</b></a>
+        <a class="brand" href="index.html"><img src="posfav.png" alt="" width="34" height="34" />Avi <b>POS</b></a>
         <p style="margin:18px 0 0;max-width:34ch;">The Kenyan point of sale for every counter. Kila shilingi, inahesabiwa.</p>
       </div>
-      <div><h4>Product</h4><ul><li><a href="#only">Why Faida</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#download">Apps</a></li><li><a href="https://faida-pos.vercel.app/affiliate">Affiliates</a></li></ul></div>
+      <div><h4>Product</h4><ul><li><a href="#only">Why Avi</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#download">Apps</a></li><li><a href="https://faida-pos.vercel.app/affiliate">Affiliates</a></li></ul></div>
       <div><h4>Help</h4><ul><li><a href="setup-guide.html">Setup guide</a></li><li><a href="guide-kra-etims-2026.html">KRA eTIMS 2026 guide</a></li><li><a href="guide-pochi-la-biashara.html">Pochi la Biashara guide</a></li><li><a href="guide-pos-cost-kenya.html">What a POS costs</a></li><li><a href="faida-pos-manual.html">User manual</a></li><li><a href="contact.html">Contact</a></li><li><a href="about.html">About</a></li></ul></div>
       <div><h4>Legal</h4><ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="kdpa.html">Data protection (KDPA)</a></li></ul></div>
     </div>
-    <div class="foot-base"><span>© <span id="year">2026</span> Faida POS. Made in Kenya.</span><span><a href="mailto:hello@faidapos.co.ke">hello@faidapos.co.ke</a> · <a href="tel:+254797033513">+254 797 033 513</a></span></div>
+    <div class="foot-base"><span>© <span id="year">2026</span> Avinaya Solutions Limited. Avi POS is made in Kenya.</span><span><a href="mailto:hello@avipos.co.ke">hello@avipos.co.ke</a> · <a href="tel:+254797033513">+254 797 033 513</a></span></div>
   </div>
 </footer>
 
@@ -1373,7 +1373,7 @@
     }, { threshold: 0.25 }).observe(till);
   } else { finalTill(); }
 
-  /* Industries. Each list only names features Faida has. */
+  /* Industries. Each list only names features Avi has. */
   var IND = {
     duka:     { img: 'duka-counter', kind: 'DUKA', as: 'a duka', giant: 'Duka', plan: 'From Starter · KES 999/mo', quote: 'Sell fast, take M-Pesa, never run out of the things that sell.', title: 'The corner shop, run properly.', list: ['Barcode or tap-to-sell till', 'M-Pesa prompt, confirmed by the till', 'Pochi la Biashara, checked against M-PESA', 'eTIMS receipt on every sale', 'Low-stock warnings', 'Credit book with limits', 'Works offline through outages'] },
     super:    { img: 'produce', kind: 'SUPERMARKET', as: 'a supermarket', giant: 'Super', plan: 'From Growth · KES 2,499/mo', quote: 'Long queues, thousands of items, several tills: no drama.', title: 'Fast lanes, tight stock.', list: ['Fast checkout with scale & scanner', 'Several tills sharing one stock', 'Promotions & happy-hour pricing', 'Loyalty points & gift cards', 'Supplier orders & goods received', 'Stocktake with variance report'] },
@@ -1418,8 +1418,8 @@
     $('f-faida').style.width = (faida / max * 100) + '%'; $('f-per').style.width = (per / max * 100) + '%'; $('f-pct').style.width = (pct / max * 100) + '%';
     var save = (Math.max(per, pct) - faida) * 12;
     $('saving').innerHTML = save > 0
-      ? 'With Faida you keep up to <b>' + fmt(save) + '</b> more every year.'
-      : 'At this size a fee-based till can cost less, and Faida\'s Free plan covers up to 200 sales a month.';
+      ? 'With Avi you keep up to <b>' + fmt(save) + '</b> more every year.'
+      : 'At this size a fee-based till can cost less, and Avi\'s Free plan covers up to 200 sales a month.';
   }
   [cs, ca, cm].forEach(function (el) { el.addEventListener('input', calc); });
   calc();
@@ -1435,7 +1435,7 @@
         var amt = p.querySelector('.amt'), per = p.querySelector('.per');
         if (mode === 'once') {
           amt.textContent = p.dataset.once ? fmt(+p.dataset.once) : 'Ask us';
-          per.textContent = p.dataset.once ? 'once, Faida Desktop' : 'one-time licence';
+          per.textContent = p.dataset.once ? 'once, Avi Desktop' : 'one-time licence';
         } else {
           amt.textContent = fmt(mode === 'year' ? +p.dataset.year : +p.dataset.month);
           per.textContent = mode === 'year' ? 'a year' : 'a month';
