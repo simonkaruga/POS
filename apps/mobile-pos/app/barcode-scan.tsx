@@ -16,6 +16,8 @@ import { useActiveStore } from '../lib/useActiveStore';
 import { useCartStore } from '../stores/cart';
 import { mobileApi } from '../lib/api';
 import { Colors } from '../constants/theme';
+import VariantPickerModal from '../components/VariantPickerModal';
+import { variantCartLine, type ItemVariant } from '../lib/variants';
 
 interface Item {
   id: string;
@@ -26,6 +28,9 @@ interface Item {
   vipPriceCents?: number;
   currentStock?: number;
   trackStock?: boolean;
+  variants?: ItemVariant[];
+  /** Set when the code scanned was one variant's own barcode. */
+  scannedVariantId?: string | null;
 }
 
 function getItemPrice(item: Item, level: 'RETAIL' | 'WHOLESALE' | 'VIP'): number {
@@ -42,6 +47,7 @@ export default function BarcodeScanScreen() {
   const [scanned, setScanned] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [lastCode, setLastCode] = useState<string | null>(null);
+  const [variantItem, setVariantItem] = useState<Item | null>(null);
 
   const { businessId, storeId } = useActiveStore();
 
@@ -50,6 +56,16 @@ export default function BarcodeScanScreen() {
       requestPermission();
     }
   }, [permission]);
+
+  function scanAgain() { setScanned(false); setScanning(false); setLastCode(null); }
+
+  function addVariant(item: Item, v: ItemVariant) {
+    addItem(variantCartLine(item, v, priceLevel));
+    Alert.alert('Added to Cart', `${item.name} (${v.name}) added!`, [
+      { text: 'Scan More', onPress: scanAgain },
+      { text: 'View Cart', onPress: () => router.back() },
+    ]);
+  }
 
   async function handleBarcode(code: string) {
     if (scanning || code === lastCode) return;
@@ -76,6 +92,14 @@ export default function BarcodeScanScreen() {
             { text: 'Back to POS', onPress: () => router.back() },
           ]
         );
+        return;
+      }
+
+      // A size or colour: the scanned variant's own barcode adds it; the item's barcode asks which one.
+      if (item.variants && item.variants.length > 0) {
+        const scannedVariant = item.variants.find((v) => v.id === item.scannedVariantId);
+        if (scannedVariant) addVariant(item, scannedVariant);
+        else setVariantItem(item);
         return;
       }
 
@@ -163,6 +187,13 @@ export default function BarcodeScanScreen() {
         style={StyleSheet.absoluteFillObject}
         barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e', 'itf14'] }}
         onBarcodeScanned={scanned ? undefined : (result) => handleBarcode(result.data)}
+      />
+
+      <VariantPickerModal
+        item={variantItem}
+        priceLevel={priceLevel}
+        onPick={(v) => { const it = variantItem; setVariantItem(null); if (it) addVariant(it, v); }}
+        onClose={() => { setVariantItem(null); scanAgain(); }}
       />
 
       {/* Overlay */}

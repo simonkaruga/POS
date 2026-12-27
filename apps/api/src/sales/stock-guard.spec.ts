@@ -78,3 +78,29 @@ describe('sellsInFractions', () => {
   });
   it('is true for services, which are timed rather than counted', () => expect(sellsInFractions({ type: 'SERVICE' })).toBe(true));
 });
+
+describe('assertStockAvailable with variants', () => {
+  function variantTx(item: number, variants: Record<string, number>) {
+    return {
+      $queryRaw: jest.fn(async () => []),
+      inventoryMovement: {
+        aggregate: jest.fn(async (args: any) => ({ _sum: { quantity: args.where.variantId ? variants[args.where.variantId] ?? null : item } })),
+      },
+    } as unknown as StockGuardTx;
+  }
+  const base = { businessId: 'b', storeId: 's' };
+
+  it("refuses a size that has run out even when the item's total covers the cart", async () => {
+    await expect(assertStockAvailable(variantTx(20, { v42: 1 }), { ...base, lines: [{ itemId: 'a', name: 'Shoe', quantity: 2, variantId: 'v42', variantName: 'Shoe (42)' }] }))
+      .rejects.toThrow('Insufficient stock for Shoe (42). Available: 1, needed: 2');
+  });
+
+  it('adds up lines of one variant and passes when its count covers them', async () => {
+    const lines = [
+      { itemId: 'a', name: 'Shoe', quantity: 1, variantId: 'v42' },
+      { itemId: 'a', name: 'Shoe', quantity: 2, variantId: 'v42' },
+    ];
+    await expect(assertStockAvailable(variantTx(20, { v42: 3 }), { ...base, lines })).resolves.toBeUndefined();
+    await expect(assertStockAvailable(variantTx(20, { v42: 2 }), { ...base, lines })).rejects.toThrow('needed: 3');
+  });
+});

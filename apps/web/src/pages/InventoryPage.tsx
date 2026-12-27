@@ -156,6 +156,10 @@ interface ItemVariant {
   wholesalePriceCents?: number;
   costPriceCents?: number;
   attributes: string; // JSON string
+  /** Keeps its own count (size 42 separate from size 40). */
+  trackStock?: boolean;
+  /** Its count in this store, from the stock ledger. */
+  currentStock?: number;
 }
 
 interface AdjustmentPayload {
@@ -986,29 +990,59 @@ function AdjustStockModal({ item, businessId, storeId, onClose }: AdjustStockMod
 interface VariantsModalProps {
   item: InventoryItem;
   businessId: string;
+  storeId?: string;
   onClose: () => void;
 }
 
-function VariantsModal({ item, businessId, onClose }: VariantsModalProps) {
+function VariantsModal({ item, businessId, storeId, onClose }: VariantsModalProps) {
   const qc = useQueryClient();
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: '', sku: '', barcode: '', retailPrice: '', costPrice: '', color: '', size: '' });
+  const [form, setForm] = useState({ name: '', sku: '', barcode: '', retailPrice: '', costPrice: '', color: '', size: '', trackStock: true });
   const [formError, setFormError] = useState('');
+  // The variant whose count is being changed, and by how much (+12 received, -1 damaged).
+  const [adjusting, setAdjusting] = useState<{ id: string; qty: string } | null>(null);
+  const [adjustError, setAdjustError] = useState('');
 
   const { data: variants = [], isLoading } = useQuery<ItemVariant[]>({
-    queryKey: ['variants', item.id],
-    queryFn: () => api.get<ItemVariant[]>(`/items/${item.id}/variants?businessId=${businessId}`),
+    queryKey: ['variants', item.id, storeId],
+    queryFn: () => api.get<ItemVariant[]>(`/items/${item.id}/variants?businessId=${businessId}${storeId ? `&storeId=${storeId}` : ''}`),
   });
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['variants', item.id] });
+    qc.invalidateQueries({ queryKey: ['items'] });
+  };
+
+  const trackMutation = useMutation({
+    mutationFn: (v: { id: string; trackStock: boolean }) => api.patch(`/items/${item.id}/variants/${v.id}?businessId=${businessId}`, { trackStock: v.trackStock }),
+    onSuccess: refresh,
+  });
+
+  // A variant's stock moves with its item's: the movement names both, so the item's total stays the sum.
+  const adjustMutation = useMutation({
+    mutationFn: (a: { variantId: string; quantity: number }) =>
+      api.post('/inventory/adjustment', { itemId: item.id, variantId: a.variantId, storeId: storeId ?? '', businessId, quantity: a.quantity, type: 'ADJUSTMENT', notes: '' }),
+    onSuccess: () => { setAdjusting(null); setAdjustError(''); refresh(); },
+    onError: (err: Error) => setAdjustError(err.message),
+  });
+
+  function submitAdjust(e: React.FormEvent) {
+    e.preventDefault();
+    if (!adjusting) return;
+    const qty = Math.round(parseFloat(adjusting.qty) * 1000) / 1000;
+    if (isNaN(qty) || qty === 0) { setAdjustError('Enter a number other than zero, e.g. 12 or -1'); return; }
+    adjustMutation.mutate({ variantId: adjusting.id, quantity: qty });
+  }
 
   const addMutation = useMutation({
     mutationFn: (payload: unknown) => api.post(`/items/${item.id}/variants?businessId=${businessId}`, payload),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['variants', item.id] }); setShowAdd(false); setForm({ name: '', sku: '', barcode: '', retailPrice: '', costPrice: '', color: '', size: '' }); },
+    onSuccess: () => { refresh(); setShowAdd(false); setForm({ name: '', sku: '', barcode: '', retailPrice: '', costPrice: '', color: '', size: '', trackStock: true }); },
     onError: (err: Error) => setFormError(err.message),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (variantId: string) => api.delete(`/items/${item.id}/variants/${variantId}?businessId=${businessId}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['variants', item.id] }),
+    onSuccess: refresh,
   });
 
   function handleAdd(e: React.FormEvent) {
@@ -1026,6 +1060,7 @@ function VariantsModal({ item, businessId, onClose }: VariantsModalProps) {
       retailPriceCents,
       costPriceCents: form.costPrice ? Math.round(parseFloat(form.costPrice) * 100) : undefined,
       attributes,
+      trackStock: form.trackStock,
     });
   }
 
@@ -1056,7 +1091,7 @@ function VariantsModal({ item, businessId, onClose }: VariantsModalProps) {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 border-b">
                 <tr>
-                  {['Name', 'SKU', 'Barcode', 'Attributes', 'Retail Price', ''].map(h => (
+                  {['Name', 'SKU', 'Barcode', 'Attributes', 'Retail Price', 'Stock', ''].map(h => (
                     <th key={h} className="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
                   ))}
                 </tr>
@@ -1077,6 +1112,46 @@ function VariantsModal({ item, businessId, onClose }: VariantsModalProps) {
                         ))}
                       </td>
                       <td className="px-3 py-2">{fmt(v.retailPriceCents)}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {v.trackStock ? (
+                          adjusting?.id === v.id ? (
+                            <form onSubmit={submitAdjust} className="flex items-center gap-1">
+                              <input
+                                autoFocus
+                                aria-label={`Change in stock for ${v.name}`}
+                                className="w-20 border rounded px-2 py-1 text-xs"
+                                type="number"
+                                step="any"
+                                placeholder="+12 / -1"
+                                value={adjusting.qty}
+                                onChange={(e) => setAdjusting({ id: v.id, qty: e.target.value })}
+                              />
+                              <button type="submit" disabled={adjustMutation.isPending} className="text-xs font-semibold text-blue-600 px-1">Save</button>
+                              <button type="button" onClick={() => { setAdjusting(null); setAdjustError(''); }} className="text-xs text-gray-400 px-1">Cancel</button>
+                            </form>
+                          ) : (
+                            <span className="inline-flex items-center gap-2">
+                              <span className={`font-semibold ${(v.currentStock ?? 0) <= 0 ? 'text-red-600' : 'text-gray-800'}`}>{v.currentStock ?? 0}</span>
+                              <button
+                                onClick={() => { setAdjusting({ id: v.id, qty: '' }); setAdjustError(''); }}
+                                disabled={!storeId}
+                                title={storeId ? 'Add or remove stock of this one' : 'Sign in to a store to change stock'}
+                                className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300"
+                              >
+                                Adjust
+                              </button>
+                            </span>
+                          )
+                        ) : (
+                          <button
+                            onClick={() => trackMutation.mutate({ id: v.id, trackStock: true })}
+                            className="text-xs text-gray-500 hover:text-blue-600 underline"
+                            title="Count this one separately"
+                          >
+                            Count it
+                          </button>
+                        )}
+                      </td>
                       <td className="px-3 py-2">
                         <button
                           onClick={() => deleteMutation.mutate(v.id)}
@@ -1092,6 +1167,7 @@ function VariantsModal({ item, businessId, onClose }: VariantsModalProps) {
               </tbody>
             </table>
           )}
+          {adjustError && <p className="text-xs text-red-600" role="alert">{adjustError}</p>}
 
           {showAdd && (
             <form onSubmit={handleAdd} className="border rounded-xl p-4 bg-gray-50 space-y-3">
@@ -1123,6 +1199,10 @@ function VariantsModal({ item, businessId, onClose }: VariantsModalProps) {
                   <input className={inputCls} value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })} placeholder="e.g. XL" />
                 </div>
               </div>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={form.trackStock} onChange={(e) => setForm({ ...form, trackStock: e.target.checked })} />
+                Count this one's stock separately (starts at 0: use Adjust to enter what is on the shelf)
+              </label>
               <div className="flex gap-2 pt-1">
                 <button type="submit" disabled={addMutation.isPending} className="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
                   {addMutation.isPending ? 'Saving…' : 'Add Variant'}
@@ -2479,7 +2559,7 @@ function ItemsTab({ businessId, storeId, posMode }: ItemsTabProps) {
       {showAdd && <AddItemModal businessId={businessId} storeId={storeId} categories={categories} posMode={posMode} existingItems={items} onClose={() => setShowAdd(false)} />}
       {editItem && <EditItemModal item={editItem} categories={categories} onClose={() => setEditItem(null)} />}
       {adjustItem && <AdjustStockModal item={adjustItem} businessId={businessId} storeId={storeId} onClose={() => setAdjustItem(null)} />}
-      {variantItem && <VariantsModal item={variantItem} businessId={businessId} onClose={() => setVariantItem(null)} />}
+      {variantItem && <VariantsModal item={variantItem} businessId={businessId} storeId={storeId} onClose={() => setVariantItem(null)} />}
       {showCsvImport && (
         <CsvImportModal
           businessId={businessId}

@@ -71,6 +71,8 @@ interface CreateVariantDto {
   vipPriceCents?: number;
   costPriceCents?: number;
   attributes: Record<string, string>;
+  /** Keep this variant's own count, so a sale stops at it when oversell is blocked. */
+  trackStock?: boolean;
 }
 
 interface CreateUOMDto {
@@ -119,6 +121,7 @@ export class ItemsService {
       include: {
         itemCategory: true,
         uoms: { orderBy: { conversionFactor: 'asc' } },
+        variants: { orderBy: { name: 'asc' } },
       },
       orderBy: { name: 'asc' },
     });
@@ -127,6 +130,18 @@ export class ItemsService {
     const stockMap = storeId
       ? await this.inventory.getStockLevels(itemIds, storeId, businessId)
       : await this.inventory.getStockLevelsByBusiness(itemIds, businessId);
+
+    // Each variant's own count (size 40 and size 42 of one shoe), from the movements that name it.
+    const variantIds = items.flatMap((i) => (i.variants ?? []).map((v) => v.id));
+    const variantStock = new Map<string, number>();
+    if (variantIds.length > 0) {
+      const rows = await this.prisma.inventoryMovement.groupBy({
+        by: ['variantId'],
+        where: { businessId, variantId: { in: variantIds }, ...(storeId ? { storeId } : {}) },
+        _sum: { quantity: true },
+      });
+      for (const r of rows) if (r.variantId) variantStock.set(r.variantId, Math.round((r._sum.quantity ?? 0) * 1000) / 1000);
+    }
 
     // Bulk expiry check: get earliest non-null expiry batch per item
     const now = new Date();
@@ -180,6 +195,9 @@ export class ItemsService {
         currentStock: baseStock,
         stockBreakdown,
         uoms: item.uoms,
+        variants: (item.variants ?? []).map((v) => ({ ...v, currentStock: variantStock.get(v.id) ?? 0 })),
+        // A scan of a variant's own barcode: the till adds that variant rather than asking which one.
+        ...(trimmedBarcode ? { scannedVariantId: (item.variants ?? []).find((v) => v.barcode === trimmedBarcode)?.id ?? null } : {}),
         batchExpired,
         batchExpiringSoon,
       };
@@ -607,10 +625,19 @@ export class ItemsService {
       });
   }
 
-  async listVariants(itemId: string, businessId: string) {
+  async listVariants(itemId: string, businessId: string, storeId?: string) {
     const item = await this.prisma.item.findFirst({ where: { id: itemId, businessId, deletedAt: null } });
     if (!item) throw new NotFoundException('Item not found');
-    return this.prisma.itemVariant.findMany({ where: { itemId }, orderBy: { name: 'asc' } });
+    const variants = await this.prisma.itemVariant.findMany({ where: { itemId }, orderBy: { name: 'asc' } });
+    if (variants.length === 0) return variants;
+    // Each variant's count, in the store asked for or across the business.
+    const rows = await this.prisma.inventoryMovement.groupBy({
+      by: ['variantId'],
+      where: { businessId, variantId: { in: variants.map((v) => v.id) }, ...(storeId ? { storeId } : {}) },
+      _sum: { quantity: true },
+    });
+    const stock = new Map(rows.map((r) => [r.variantId, Math.round((r._sum.quantity ?? 0) * 1000) / 1000]));
+    return variants.map((v) => ({ ...v, currentStock: stock.get(v.id) ?? 0 }));
   }
 
   async createVariant(itemId: string, businessId: string, dto: CreateVariantDto) {
@@ -672,6 +699,8 @@ export class ItemsService {
         vipPriceCents: dto.vipPriceCents,
         costPriceCents: dto.costPriceCents,
         attributes: JSON.stringify(dto.attributes ?? {}),
+        // Off unless asked: stock already on the shelf was counted for the item, not per size, so a new variant starts at 0.
+        trackStock: !!dto.trackStock,
       },
     });
   }
@@ -731,6 +760,7 @@ export class ItemsService {
       where: { id: variantId },
       data: {
         ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.trackStock !== undefined && { trackStock: !!dto.trackStock }),
         ...(dto.sku !== undefined && { sku: dto.sku }),
         ...(dto.barcode !== undefined && { barcode: dto.barcode }),
         ...(dto.retailPriceCents !== undefined && { retailPriceCents: dto.retailPriceCents }),

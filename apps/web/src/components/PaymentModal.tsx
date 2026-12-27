@@ -6,6 +6,8 @@ import { api } from '../lib/api';
 import IncomingPaymentsPanel from './pos/IncomingPaymentsPanel';
 import PochiPanel from './pos/PochiPanel';
 import { PaymentMethodPicker } from './pos/PaymentMethodPicker';
+import { CardLogos, MpesaLogo } from './brand/PaymentLogos';
+import type { ReactNode } from 'react';
 import { IconButton, PaidCheck } from './ui';
 import { NFCPaymentReader } from '../lib/nfc';
 import { cardTerminalSale, connectCardTerminal, isCardTerminalConnected, isSerialAvailable, type CardTerminalConfig } from '../lib/cardTerminal';
@@ -438,6 +440,7 @@ export default function PaymentModal({
   const tabGroups: Array<{
     label: string;
     Icon: typeof DollarSign;
+    logo?: ReactNode;
     methods: Array<{ id: PaymentMethod; label: string; Icon: typeof DollarSign }>;
   }> = [
     {
@@ -450,6 +453,7 @@ export default function PaymentModal({
     {
       label: 'M-Pesa',
       Icon: Smartphone,
+      logo: <MpesaLogo className="h-5" />,
       methods: [
         { id: 'MPESA_STK', label: 'STK Push', Icon: Smartphone },
         { id: 'MPESA_C2B', label: 'Paybill', Icon: Smartphone },
@@ -460,6 +464,7 @@ export default function PaymentModal({
     {
       label: 'Card',
       Icon: CreditCard,
+      logo: <CardLogos size="h-5" />,
       methods: [
         { id: 'CARD', label: 'Paystack', Icon: CreditCard },
         { id: 'CARD_TERMINAL', label: 'Terminal', Icon: Terminal },
@@ -728,6 +733,7 @@ export default function PaymentModal({
           {/* ── M-PESA STK ── */}
           {method === 'MPESA_STK' && (
             <div className="space-y-4">
+              <div className="flex justify-center"><MpesaLogo className="h-9 rounded border border-gray-200" /></div>
               {stkStatus === 'idle' && (
                 <>
                   <div>
@@ -1106,6 +1112,7 @@ export default function PaymentModal({
           {/* ── Card Terminal (Web Serial — PAX / Ingenico / Verifone) ── */}
           {method === 'CARD_TERMINAL' && (
             <div className="space-y-4">
+              <div className="flex justify-center"><CardLogos size="h-9" /></div>
               {!isSerialAvailable() && (
                 <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -1187,9 +1194,9 @@ export default function PaymentModal({
           {method === 'CARD' && (
             <div className="space-y-4 text-center">
               <div className="p-6 bg-gray-50 rounded-xl">
-                <CreditCard className="w-12 h-12 mx-auto mb-3 text-blue-600" />
+                <CardLogos size="h-10" className="mb-3" />
                 <p className="font-semibold text-gray-800 text-lg mb-1">{formatKES(totalCents)}</p>
-                <p className="text-sm text-gray-500">Pay securely via card using Paystack</p>
+                <p className="text-sm text-gray-500">Visa or Mastercard, paid securely through Paystack</p>
               </div>
 
               {cardStatus === 'success' && (

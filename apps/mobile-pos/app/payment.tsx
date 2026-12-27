@@ -2,6 +2,7 @@ import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView,
   TextInput, Alert, ActivityIndicator, KeyboardAvoidingView,
   Platform, Modal,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,6 +23,12 @@ import {
 import { loadPrinterSettings, printReceipt, type PrintableReceipt } from '../lib/receiptPrint';
 import type { PrinterSettings } from '../lib/printerConfig';
 import { Colors } from '../constants/theme';
+
+// Acceptance marks on the methods that take them. Same drawings as the web's components/brand/PaymentLogos.tsx;
+// sources in design/payment-marks.
+const LOGO_MPESA = require('../assets/payments/mpesa.png');
+const LOGO_VISA = require('../assets/payments/visa.png');
+const LOGO_MASTERCARD = require('../assets/payments/mastercard.png');
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -613,7 +620,7 @@ export default function PaymentScreen() {
         void mobileApi.post('/loyalty/redeem', { customerId, points: redeemPoints, saleId: result.id }).catch(() => {});
       }
       const snap: PrintableReceipt = {
-        businessName: bizSettings?.name ?? 'Faida POS',
+        businessName: bizSettings?.name ?? 'Avi POS',
         receiptNumber: result.receiptNumber,
         dateISO: new Date().toISOString(),
         lines: billLines.map((l) => ({ name: l.name, quantity: l.quantity, unitPriceCents: unitPriceOf(l) })),
@@ -846,7 +853,16 @@ export default function PaymentScreen() {
                 key={m.key}
                 style={[styles.methodBtn, payMethod === m.key && { borderColor: m.color, borderWidth: 2, backgroundColor: m.color + '12' }]}
                 onPress={() => setPayMethod(m.key)}>
-                <Ionicons name={m.icon as any} size={20} color={payMethod === m.key ? m.color : Colors.textSecondary} />
+                {m.key === 'MPESA_STK' || m.key === 'MPESA_MANUAL' || m.key === 'MPESA_POCHI' ? (
+                  <Image source={LOGO_MPESA} style={styles.logoMpesa} accessibilityLabel="M-PESA" />
+                ) : m.key === 'CARD' ? (
+                  <View style={styles.logoRow}>
+                    <Image source={LOGO_VISA} style={styles.logoCard} accessibilityLabel="Visa" />
+                    <Image source={LOGO_MASTERCARD} style={styles.logoCard} accessibilityLabel="Mastercard" />
+                  </View>
+                ) : (
+                  <Ionicons name={m.icon as any} size={20} color={payMethod === m.key ? m.color : Colors.textSecondary} />
+                )}
                 <Text style={[styles.methodText, payMethod === m.key && { color: m.color, fontWeight: '700' }]}>
                   {m.label}
                 </Text>
@@ -926,13 +942,17 @@ export default function PaymentScreen() {
                   placeholder="e.g. SKL3ABCD12" autoCapitalize="characters" autoCorrect={false}
                   placeholderTextColor={Colors.textSecondary} />
               </View>
-              <Text style={styles.fieldHint}>Faida refuses a code that already paid another sale, and with the SMS inbox on, one M-PESA has not confirmed.</Text>
+              <Text style={styles.fieldHint}>Avi refuses a code that already paid another sale, and with the SMS inbox on, one M-PESA has not confirmed.</Text>
             </View>
           )}
 
           {/* ── CARD ── */}
           {payMethod === 'CARD' && (
             <View style={styles.card}>
+              <View style={[styles.logoRow, { justifyContent: 'center', marginBottom: 12 }]}>
+                <Image source={LOGO_VISA} style={styles.logoCardLarge} accessibilityLabel="Visa" />
+                <Image source={LOGO_MASTERCARD} style={styles.logoCardLarge} accessibilityLabel="Mastercard" />
+              </View>
               <View style={styles.infoNotice}>
                 <Ionicons name="information-circle-outline" size={18} color={Colors.primary} />
                 <Text style={styles.infoNoticeText}>
@@ -1088,6 +1108,10 @@ export default function PaymentScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  logoMpesa: { width: 43, height: 20, resizeMode: 'contain' },
+  logoCard: { width: 32, height: 20, resizeMode: 'contain' },
+  logoCardLarge: { width: 64, height: 40, resizeMode: 'contain', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 6 },
+  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   safe: { flex: 1, backgroundColor: Colors.background },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

@@ -14,7 +14,14 @@ export function blocksOversell(item: { negativeStockPolicy?: string | null }, bu
   return item.negativeStockPolicy === 'BLOCK' || businessPolicy === 'BLOCK';
 }
 
-export interface StockLine { itemId: string; name: string; quantity: number }
+export interface StockLine {
+  itemId: string;
+  name: string;
+  quantity: number;
+  /** Set when the line is a variant that keeps its own count: that count is checked as well as the item's. */
+  variantId?: string;
+  variantName?: string;
+}
 
 /**
  * Refuse to take more of an item than the store has, in a way two tills cannot both get past.
@@ -42,6 +49,24 @@ export async function assertStockAvailable(
     const need = wanted.get(id)!;
     const agg = await tx.inventoryMovement.aggregate({
       where: { itemId: id, storeId: a.storeId, businessId: a.businessId },
+      _sum: { quantity: true },
+    });
+    const onHand = roundQty(agg._sum.quantity ?? 0);
+    if (onHand + QTY_EPSILON < need.quantity) {
+      throw new BadRequestException(`Insufficient stock for ${need.name}. Available: ${onHand}, needed: ${need.quantity}`);
+    }
+  }
+
+  // Variant counts, read under the same item locks (every variant movement is also a movement of its item).
+  const variants = new Map<string, { name: string; quantity: number }>();
+  for (const l of a.lines) {
+    if (!l.variantId) continue;
+    const prev = variants.get(l.variantId);
+    variants.set(l.variantId, { name: l.variantName ?? l.name, quantity: roundQty((prev?.quantity ?? 0) + l.quantity) });
+  }
+  for (const [variantId, need] of variants) {
+    const agg = await tx.inventoryMovement.aggregate({
+      where: { variantId, storeId: a.storeId, businessId: a.businessId },
       _sum: { quantity: true },
     });
     const onHand = roundQty(agg._sum.quantity ?? 0);

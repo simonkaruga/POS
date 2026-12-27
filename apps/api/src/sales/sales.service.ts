@@ -256,7 +256,7 @@ export class SalesService {
       if (order.items.length === 0) throw new BadRequestException('This order has nothing on it');
     }
 
-    interface CartLine { itemId: string; quantity: number; name?: string; totalCents?: number }
+    interface CartLine { itemId: string; variantId?: string; quantity: number; name?: string; totalCents?: number }
     // A till sale is priced here from the catalogue (packs, line discounts and approved price changes included); the
     // request's own line totals are never trusted. An order's lines were priced when they were added to it.
     const cart: CartLine[] = order
@@ -266,13 +266,18 @@ export class SalesService {
           name: orderLineName(l.name, l.modifiers),
           totalCents: l.totalCents,
         }))
-      : (await this.priceTillLines(businessId, store.business, dto)).map((p) => ({ itemId: p.itemId, quantity: p.quantity, name: p.name, totalCents: p.totalCents }));
+      : (await this.priceTillLines(businessId, store.business, dto)).map((p) => ({ itemId: p.itemId, variantId: p.variantId, quantity: p.quantity, name: p.name, totalCents: p.totalCents }));
 
     // The business's own menu only: with the id alone, a sale could be rung up
     // against another business's item and read its name and price.
     const items = await this.prisma.item.findMany({
       where: { id: { in: cart.map(i => i.itemId) }, businessId },
     });
+    // Variants were checked against their items when the lines were priced; their stock switch is needed below.
+    const cartVariantIds = cart.map((l) => l.variantId).filter((x): x is string => !!x);
+    const cartVariants = cartVariantIds.length
+      ? await this.prisma.itemVariant.findMany({ where: { id: { in: cartVariantIds }, item: { businessId } }, select: { id: true, name: true, trackStock: true } })
+      : [];
 
     let subtotalCents = 0;
     const saleItems = [];
@@ -306,6 +311,7 @@ export class SalesService {
       subtotalCents += totalCents;
       saleItems.push({
         itemId: item.id,
+        variantId: cartItem.variantId,
         name: cartItem.name ?? item.name,
         quantity: cartItem.quantity,
         unitPriceCents: cartItem.totalCents !== undefined ? Math.round(cartItem.totalCents / cartItem.quantity) : unitPrice,
@@ -320,7 +326,18 @@ export class SalesService {
         if (stock < cartItem.quantity) {
           throw new BadRequestException(`Insufficient stock for ${item.name}`);
         }
-        blockedLines.push({ itemId: item.id, name: item.name, quantity: cartItem.quantity });
+        // A variant that keeps its own count must have the units too: the shop can be out of size 42 with size 40 on the shelf.
+        const variant = cartVariants.find((v) => v.id === cartItem.variantId);
+        if (variant?.trackStock) {
+          const { stock: variantStock } = await this.inventory.getVariantStockLevel(variant.id, dto.storeId);
+          if (variantStock < cartItem.quantity) throw new BadRequestException(`Insufficient stock for ${cartItem.name ?? item.name}`);
+        }
+        blockedLines.push({
+          itemId: item.id,
+          name: item.name,
+          quantity: cartItem.quantity,
+          ...(variant?.trackStock ? { variantId: variant.id, variantName: cartItem.name ?? `${item.name} (${variant.name})` } : {}),
+        });
       }
     }
 
@@ -486,6 +503,7 @@ export class SalesService {
             businessId,
             storeId: dto.storeId,
             itemId: cartItem.itemId,
+            variantId: cartItem.variantId,
             itemName: item.name,
             quantity: cartItem.quantity,
             saleId: createdSale.id,
@@ -790,6 +808,7 @@ export class SalesService {
           businessId,
           storeId: sale.storeId!,
           itemId: item.itemId,
+          variantId: item.variantId ?? undefined,
           quantity: clampedQty,
           saleId: sale.id,
           type: InventoryMovementType.VOID,
@@ -1007,10 +1026,13 @@ export class SalesService {
     const catalog = await this.prisma.item.findMany({ where: { id: { in: raw.map((l) => l.itemId) }, businessId } });
     const packIds = raw.map((l) => l.uomId).filter((x): x is string => !!x);
     const packs = packIds.length ? await this.prisma.itemUOM.findMany({ where: { id: { in: packIds }, item: { businessId } } }) : [];
+    const variantIds = raw.map((l) => l.variantId).filter((x): x is string => !!x);
+    const variants = variantIds.length ? await this.prisma.itemVariant.findMany({ where: { id: { in: variantIds }, item: { businessId } } }) : [];
     const priced = raw.map((l) => {
       const item = catalog.find((i) => i.id === l.itemId);
       if (!item) throw new BadRequestException('Item not found');
-      return priceLine(item, l, dto.priceLevel, l.uomId ? packs.find((p) => p.id === l.uomId) ?? null : null);
+      const variant = l.variantId ? variants.find((v) => v.id === l.variantId) ?? null : null;
+      return priceLine(item, l, dto.priceLevel, l.uomId ? packs.find((p) => p.id === l.uomId) ?? null : null, variant);
     });
 
     // What the promotion and redeemed points account for matters only when a limit applies to a sale discount.
@@ -1098,6 +1120,7 @@ export class SalesService {
             businessId,
             storeId: sale.storeId!,
             itemId: item.itemId,
+            variantId: item.variantId ?? undefined,
             quantity: item.quantity,
             saleId: sale.id,
             type: InventoryMovementType.RETURN,

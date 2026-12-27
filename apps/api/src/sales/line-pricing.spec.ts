@@ -66,3 +66,24 @@ describe('promotionDiscount', () => {
     expect(promotionDiscount(null, 300000, now)).toBe(0);
   });
 });
+
+describe('priceLine with a variant', () => {
+  const shoe = { id: 's', name: 'Rubber shoe', retailPriceCents: 150000 };
+  const v42 = { id: 'v42', itemId: 's', name: 'Size 42', retailPriceCents: 160000, wholesalePriceCents: 140000 };
+
+  it("uses the variant's price for the level and names the line after it", () => {
+    expect(priceLine(shoe, { itemId: 's', variantId: 'v42', quantity: 1 }, 'RETAIL', null, v42)).toMatchObject({ variantId: 'v42', name: 'Rubber shoe (Size 42)', totalCents: 160000 });
+    expect(priceLine(shoe, { itemId: 's', variantId: 'v42', quantity: 1 }, 'WHOLESALE', null, v42).totalCents).toBe(140000);
+    // No VIP price on the variant: its retail price, not the item's.
+    expect(priceLine(shoe, { itemId: 's', variantId: 'v42', quantity: 1 }, 'VIP', null, v42).totalCents).toBe(160000);
+  });
+
+  it('refuses a variant of another item, or one that was not found', () => {
+    expect(() => priceLine(shoe, { itemId: 's', variantId: 'v42', quantity: 1 }, 'RETAIL', null, { ...v42, itemId: 'other' })).toThrow('not set up');
+    expect(() => priceLine(shoe, { itemId: 's', variantId: 'v42', quantity: 1 }, 'RETAIL', null, null)).toThrow('not set up');
+  });
+
+  it('a line without a variant is unchanged', () => {
+    expect(priceLine(shoe, { itemId: 's', quantity: 1 }, 'RETAIL', null).variantId).toBeUndefined();
+  });
+});

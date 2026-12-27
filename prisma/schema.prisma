@@ -28,9 +28,11 @@ model Business {
   expenseApprovalThresholdCents Int?                  @default(500000)
   /// Most a cashier or waiter may take off a sale without a manager, percent of its catalogue value. Null: no limit.
   maxCashierDiscountPct         Float?
+  /// The shop's WhatsApp number for orders, wa.me form (254712345678). Shown on the online shop. Null: not set.
+  whatsappNumber                String?
   /// Who gets the shift report by email when a till is closed: comma-separated addresses (owner, accountant). Null: no email.
   shiftReportEmails             String?
-  expiryAlertDays              Int                   @default(30)
+  expiryAlertDays               Int                   @default(30)
   etimsCredentialsEncrypted     String?
   mpesaCredentialsEncrypted     String?
   atCredentialsEncrypted        String?
@@ -324,20 +326,21 @@ model Item {
 }
 
 model ItemVariant {
-  id                  String   @id @default(uuid())
+  id                  String     @id @default(uuid())
   itemId              String
   name                String
-  sku                 String?  @unique
-  barcode             String?  @unique
+  sku                 String?    @unique
+  barcode             String?    @unique
   retailPriceCents    Int
   wholesalePriceCents Int?
   vipPriceCents       Int?
   costPriceCents      Int?
   attributes          String
-  trackStock          Boolean  @default(false)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-  item                Item     @relation(fields: [itemId], references: [id])
+  trackStock          Boolean    @default(false)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  item                Item       @relation(fields: [itemId], references: [id])
+  saleItems           SaleItem[]
 
   @@index([itemId])
   @@index([barcode])
@@ -569,7 +572,7 @@ model ApiKey {
 }
 
 model SaleItem {
-  id             String   @id @default(uuid())
+  id             String       @id @default(uuid())
   saleId         String
   itemId         String?
   name           String
@@ -579,14 +582,18 @@ model SaleItem {
   /// The tax class the line was sold under (null on sales made before classes existed).
   taxClass       String?
   /// VAT extracted from this line, after its share of the sale discount.
-  vatCents       Int      @default(0)
+  vatCents       Int          @default(0)
   /// This line's share of the sale-level discount.
-  discountCents  Int      @default(0)
-  createdAt      DateTime @default(now())
-  item           Item?    @relation(fields: [itemId], references: [id])
-  sale           Sale     @relation(fields: [saleId], references: [id])
+  discountCents  Int          @default(0)
+  /// The size, colour or other variant sold, when the item has variants. Its stock moves with the line.
+  variantId      String?
+  createdAt      DateTime     @default(now())
+  item           Item?        @relation(fields: [itemId], references: [id])
+  variant        ItemVariant? @relation(fields: [variantId], references: [id])
+  sale           Sale         @relation(fields: [saleId], references: [id])
 
   @@index([saleId])
+  @@index([variantId])
 }
 
 model OrderItem {
@@ -686,6 +693,7 @@ model InventoryMovement {
   sale            Sale?     @relation(fields: [saleId], references: [id])
 
   @@index([businessId, itemId, createdAt])
+  @@index([variantId, storeId])
   @@index([businessId, etimsReportedAt, createdAt], map: "InventoryMovement_etims_pending_idx")
   @@index([type])
   @@index([offlineId])
@@ -1003,7 +1011,7 @@ model Layaway {
   remainingCents Int
   /// What was laid away, at the price agreed that day: [{ itemId, name, quantity, unitPriceCents, totalCents, taxClass }].
   items          Json             @default("[]")
-  /// When the customer agreed to finish paying by. Informational: Faida does not cancel on its own.
+  /// When the customer agreed to finish paying by. Informational: Avi does not cancel on its own.
   dueDate        DateTime?
   note           String?
   cancelledAt    DateTime?
@@ -1195,7 +1203,7 @@ model SmsLog {
   phone      String
   /// OTP (customer login code) or GENERAL (receipts, delivery updates, everything else)
   purpose    String
-  /// PLATFORM = the shared Faida account (costs us), BUSINESS = the business's own account
+  /// PLATFORM = the shared Avi account (costs us), BUSINESS = the business's own account
   channel    String
   success    Boolean
   createdAt  DateTime @default(now())
@@ -1473,7 +1481,7 @@ model LicenseKey {
   @@index([machineId])
 }
 
-// The licence an offline (LOCAL) installation holds: one row, id "local". The token is signed by the Faida server and
+// The licence an offline (LOCAL) installation holds: one row, id "local". The token is signed by the Avi server and
 // checked here with the public key, so it cannot be forged; the rest is a readable copy for the status screen.
 model LocalLicense {
   id               String    @id @default("local")

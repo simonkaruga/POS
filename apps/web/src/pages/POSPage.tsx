@@ -21,6 +21,7 @@ import AgeGateModal from '../components/pos/AgeGateModal';
 import PriceOverrideModal from '../components/pos/PriceOverrideModal';
 import ExpiryWarningModal from '../components/pos/ExpiryWarningModal';
 import CameraModal from '../components/pos/CameraModal';
+import VariantPicker from '../components/pos/VariantPicker';
 import type { ReceiptData } from '../lib/printer';
 import { autoPrintReceipt, printErrorMessage, printWithPreferredPrinter } from '../lib/receiptPrint';
 import { subscribeToEvent, SocketEvents } from '../lib/socket';
@@ -105,7 +106,7 @@ export default function POSPage() {
   const logout = useAuthStore((s) => s.logout);
 
   const {
-    cart, addToCart, addWeightedToCart, removeFromCart, updateQuantity, updateDiscount, updateUnitPrice, clearCart,
+    cart, addToCart, addVariantToCart, addWeightedToCart, removeFromCart, updateQuantity, updateDiscount, updateUnitPrice, clearCart,
     priceLevel, setPriceLevel,
     customerId, customerName, setCustomer,
     heldSales, holdCurrentSale, resumeHeldSale, discardHeldSale,
@@ -152,6 +153,8 @@ export default function POSPage() {
   const [showCamera, setShowCamera] = useState(false);
   const [barcodeToast, setBarcodeToast] = useState<string | null>(null);
   const [uomPickerItem, setUomPickerItem] = useState<ApiItem | null>(null);
+  // An item sold by size or colour: the cashier picks which one before it goes on the bill.
+  const [variantPickerItem, setVariantPickerItem] = useState<ApiItem | null>(null);
   const [tipInput, setTipInput] = useState('');
   const [expiryWarnings, setExpiryWarnings] = useState<Array<{ itemId: string; name: string; status: string; expiryDate?: string }>>([]);
   const [showExpiryWarning, setShowExpiryWarning] = useState(false);
@@ -387,7 +390,7 @@ export default function POSPage() {
     try {
       const ch = new BroadcastChannel('pos-pole-display');
       ch.postMessage({
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         items: cart.map((i) => ({
           id: i.id,
           name: i.name,
@@ -411,7 +414,7 @@ export default function POSPage() {
     try {
       const ch = new BroadcastChannel('pos-pole-display');
       ch.postMessage({
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         items: cart.map((i) => ({
           id: i.id,
           name: i.name,
@@ -547,7 +550,7 @@ export default function POSPage() {
 
       const receipt: ReceiptData = {
         receiptNumber: result.receiptNumber,
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         storeName: effectiveStoreName,
         date: new Date().toISOString(),
         cashierName: user?.name ?? 'Cashier',
@@ -615,7 +618,7 @@ export default function POSPage() {
         });
 
       try {
-        const bizName = businessSettings?.name ?? 'Faida POS';
+        const bizName = businessSettings?.name ?? 'Avi POS';
         const ch = new BroadcastChannel('pos-pole-display');
         ch.postMessage({ businessName: bizName, items: [], subtotalCents: 0, discountCents: 0, vatCents: 0, totalCents: result.totalCents, status: 'complete' });
         ch.close();
@@ -693,9 +696,24 @@ export default function POSPage() {
         setSearch(''); return;
       }
     }
+    // A variant's own barcode (the size 42 sticker) adds that variant.
+    for (const apiItem of items) {
+      const v = apiItem.variants?.find((x) => x.barcode?.toLowerCase() === raw.toLowerCase());
+      if (v) {
+        addVariantToCart(apiItem, v);
+        setBarcodeToast(`Scanned: ${apiItem.name} (${v.name})`);
+        setTimeout(() => setBarcodeToast(null), 3000);
+        setSearch(''); return;
+      }
+    }
     // Case-insensitive barcode match (item-level barcode)
     const item = items.find(i => i.barcode?.toLowerCase() === raw.toLowerCase());
-    if (item) { addToCart(item); setSearch(''); return; }
+    if (item) {
+      // The item's own barcode on something sold by size: ask which one.
+      if (item.variants && item.variants.length > 0) setVariantPickerItem(item);
+      else addToCart(item);
+      setSearch(''); return;
+    }
     // UOM-level barcode match (carton/bale/pack barcode)
     for (const apiItem of items) {
       if (apiItem.uoms) {
@@ -712,7 +730,7 @@ export default function POSPage() {
     setSearch(raw);
     setBarcodeToast(`No item found for barcode: ${raw}`);
     setTimeout(() => setBarcodeToast(null), 3000);
-  }, [items, addToCart, addWeightedToCart]);
+  }, [items, addToCart, addVariantToCart, addWeightedToCart]);
 
   // ─── Camera barcode scanner ───────────────────────────────────────────────
 
@@ -823,7 +841,7 @@ export default function POSPage() {
     try {
       const channel = new BroadcastChannel('pos-pole-display');
       channel.postMessage({
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         items: cart.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unitPriceCents: i.unitPriceCents, totalCents: i.totalCents })),
         subtotalCents, discountCents: totalDiscountCents, vatCents, totalCents,
         status: cart.length > 0 ? 'cart' : 'idle',
@@ -953,8 +971,10 @@ export default function POSPage() {
           if (isOos && canOversell) {
             toast.success(`${item.name} added (stock: ${item.currentStock ?? 0})`, { duration: 2000 });
           }
-          // If item has multiple UOM options, show picker
-          if (item.uoms && item.uoms.length > 1) {
+          // Sold by size or colour: pick which one. Otherwise, several packagings: pick the pack.
+          if (item.variants && item.variants.length > 0) {
+            setVariantPickerItem(item);
+          } else if (item.uoms && item.uoms.length > 1) {
             setUomPickerItem(item);
           } else {
             addToCart(item);
@@ -1048,7 +1068,7 @@ export default function POSPage() {
             onClick={() => void handlePayClick()}
             disabled={cart.length === 0 || checkoutMutation.isPending}
             className="relative flex-1 py-3 font-bold text-sm xs:text-base transition-colors disabled:opacity-40"
-            style={{ background: cart.length === 0 ? '#1e293b' : '#1F6BFF' }}
+            style={{ background: cart.length === 0 ? '#2E1D19' : '#A3332B' }}
           >
             <span className="text-white">
               {checkoutMutation.isPending ? 'Processing…' : cart.length > 0 ? `Charge ${formatKES(totalCents)}` : 'Add items to pay'}
@@ -1159,7 +1179,8 @@ export default function POSPage() {
           item={pendingAgeItem}
           onConfirm={() => {
             setAgeConfirmed(true);
-            addToCart(pendingAgeItem);
+            if (pendingAgeItem.variants && pendingAgeItem.variants.length > 0) setVariantPickerItem(pendingAgeItem);
+            else addToCart(pendingAgeItem);
             setPendingAgeItem(null);
           }}
           onCancel={() => setPendingAgeItem(null)}
@@ -1180,6 +1201,16 @@ export default function POSPage() {
         <CameraModal
           onScan={(barcode) => { handleBarcodeSearch(barcode); setShowCamera(false); }}
           onClose={() => setShowCamera(false)}
+        />
+      )}
+
+      {/* ── Size / colour picker ───────────────────────────────────────────── */}
+      {variantPickerItem && (
+        <VariantPicker
+          item={variantPickerItem}
+          priceLevel={priceLevel}
+          onPick={(v) => { addVariantToCart(variantPickerItem, v); setVariantPickerItem(null); }}
+          onClose={() => setVariantPickerItem(null)}
         />
       )}
 

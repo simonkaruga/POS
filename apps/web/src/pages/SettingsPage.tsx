@@ -77,6 +77,7 @@ interface BusinessSettings {
   expiryAlertDays: number;
   maxCashierDiscountPct?: number | null;
   shiftReportEmails?: string | null;
+  whatsappNumber?: string | null;
   subscriptionTier: string;
   subscriptionStatus: string;
   trialEndsAt?: string;
@@ -204,14 +205,14 @@ function AddUserModal({
               <option value="CASHIER">Cashier — POS + PIN login</option>
               <option value="WAITER">Waiter — Hospitality + PIN login</option>
               <option value="KITCHEN">Kitchen Staff — KDS only + PIN</option>
-              <option value="DRIVER">Driver — Faida Driver app (email + password)</option>
-              <option value="SALES_AGENT">Sales Agent — Faida Agent app (email + password)</option>
+              <option value="DRIVER">Driver — Avi Driver app (email + password)</option>
+              <option value="SALES_AGENT">Sales Agent — Avi Agent app (email + password)</option>
             </select>
             {['DRIVER', 'SALES_AGENT'].includes(form.role) && (
               <p className="mt-1.5 text-xs text-gray-500">
                 {form.role === 'DRIVER'
-                  ? 'Drivers sign in on the Faida Driver app and will appear in the driver picker for delivery runs.'
-                  : 'Sales agents sign in on the Faida Agent app and can raise field orders on their route.'}
+                  ? 'Drivers sign in on the Avi Driver app and will appear in the driver picker for delivery runs.'
+                  : 'Sales agents sign in on the Avi Agent app and can raise field orders on their route.'}
               </p>
             )}
           </div>
@@ -551,6 +552,7 @@ export default function SettingsPage() {
     expiryAlertDays: 30,
     maxCashierDiscountPct: '' as string,
     shiftReportEmails: '',
+    whatsappNumber: '',
     bankName: '',
     bankAccountNumber: '',
     bankAccountName: '',
@@ -894,6 +896,7 @@ export default function SettingsPage() {
         expiryAlertDays: settings.expiryAlertDays ?? 30,
         maxCashierDiscountPct: settings.maxCashierDiscountPct == null ? '' : String(settings.maxCashierDiscountPct),
         shiftReportEmails: settings.shiftReportEmails ?? '',
+        whatsappNumber: settings.whatsappNumber ? `+${settings.whatsappNumber}` : '',
         bankName: settings.bankName ?? '',
         bankAccountNumber: settings.bankAccountNumber ?? '',
         bankAccountName: settings.bankAccountName ?? '',
@@ -1692,6 +1695,25 @@ export default function SettingsPage() {
           </div>
 
           <div>
+            <label htmlFor="f-whatsapp-number" className="block text-sm font-medium text-gray-700 mb-1">
+              WhatsApp number for orders
+            </label>
+            <input id="f-whatsapp-number"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="0712 345 678"
+              value={form.whatsappNumber}
+              onChange={(e) => setForm((f) => ({ ...f, whatsappNumber: e.target.value }))}
+              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-xs text-gray-400 mt-1">
+              Shown on your online shop as "Order on WhatsApp", and customers can send you their order from there. Use the number your
+              customers already chat to. Leave empty to hide it.
+            </p>
+          </div>
+
+          <div>
             <label htmlFor="f-expense-approval-threshold-kes" className="block text-sm font-medium text-gray-700 mb-1">
               Expense Approval Threshold (KES)
             </label>
@@ -1856,7 +1878,7 @@ export default function SettingsPage() {
                   {form.receiptFooter && (
                     <div className="text-center text-gray-600 dark:text-gray-300 whitespace-pre-wrap border-t border-dashed border-gray-300 dark:border-gray-600 pt-2 mt-2">{form.receiptFooter}</div>
                   )}
-                  <div className="text-center text-gray-400 text-[10px] mt-1">Powered by Faida Systems</div>
+                  <div className="text-center text-gray-400 text-[10px] mt-1">Powered by Avi POS</div>
                 </div>
               </div>
             )}

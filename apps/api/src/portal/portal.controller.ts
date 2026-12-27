@@ -62,6 +62,18 @@ export class PortalController {
     return this.svc.confirmPayment(id, body.checkoutRequestId);
   }
 
+  /** Start paying an order by card (Visa/Mastercard) in Paystack's popup: the key, the amount and a reference. */
+  @Post('order/card')
+  startCard(@Body() body: { reference: string }) {
+    return this.svc.startCardPayment(body?.reference);
+  }
+
+  /** Confirm a card payment with Paystack → marks the order PAID + reconciles into a Sale. */
+  @Post('order/:id/confirm-card')
+  confirmCard(@Param('id') id: string, @Body() body: { reference: string }) {
+    return this.svc.confirmCardPayment(id, body?.reference);
+  }
+
   /** Customer self-service table reservation (auto-assigns a free table). */
   @Post('reserve')
   reserve(@Body() body: {

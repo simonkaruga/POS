@@ -20,8 +20,8 @@ interface CheckoutDto {
   type: SaleType;
   priceLevel: PriceLevel;
   customerId?: string;
-  /** Per line: the item, quantity (in packs when uomId is given), and optionally a line discount or a price change. */
-  items: Array<{ itemId: string; quantity: number; uomId?: string; unitPriceCents?: number; discountPercent?: number }>;
+  /** Per line: the item, quantity (in packs when uomId is given), and optionally a line discount or a price change, and the size or colour (variantId) when the item has variants. */
+  items: Array<{ itemId: string; quantity: number; uomId?: string; variantId?: string; unitPriceCents?: number; discountPercent?: number }>;
   payments: Array<{ method: string; amountCents: number; reference?: string }>;
   discountCents?: number;
   promotionId?: string;

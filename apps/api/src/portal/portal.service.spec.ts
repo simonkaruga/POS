@@ -132,3 +132,51 @@ describe('PortalService.placeOrder', () => {
     expect(where.phone.in).toEqual(expect.arrayContaining(['254712345678', '0712345678', '+254712345678']));
   });
 });
+
+describe('PortalService card payments', () => {
+  const order = { id: 'o1', orderNumber: 'ON-7', businessId: 'b1', storeId: 's1', status: 'PENDING', saleId: null, customerId: null, totalCents: 250000, paymentStatus: 'UNPAID', paymentRef: 'ON-7-CARD-abc123', items: [] };
+  const realFetch = global.fetch;
+  const env = process.env.PAYSTACK_SECRET_KEY;
+  afterEach(() => { global.fetch = realFetch; process.env.PAYSTACK_SECRET_KEY = env; });
+
+  function withBusiness(o: Record<string, unknown> | null, publicKey: string | null = 'pk_test_x') {
+    const b = build(o);
+    (b.prisma as any).business = { findUnique: jest.fn().mockResolvedValue({ paystackPublicKey: publicKey, shortCode: 'MAMA' }) };
+    (b.prisma as any).customer = { findUnique: jest.fn().mockResolvedValue(null) };
+    return b;
+  }
+
+  it("starts a payment for the order's own total and remembers the reference", async () => {
+    process.env.PAYSTACK_SECRET_KEY = 'sk_test';
+    const { svc, prisma } = withBusiness(order);
+    const r = await svc.startCardPayment('ON-7');
+    expect(r).toMatchObject({ orderId: 'o1', publicKey: 'pk_test_x', amountCents: 250000, currency: 'KES' });
+    expect(r.reference).toMatch(/^ON-7-CARD-/);
+    expect(prisma.deliveryOrder.update).toHaveBeenCalledWith({ where: { id: 'o1' }, data: { paymentRef: r.reference } });
+  });
+
+  it('says so when the shop has not set up cards', async () => {
+    process.env.PAYSTACK_SECRET_KEY = 'sk_test';
+    await expect(withBusiness(order, null).svc.startCardPayment('ON-7')).rejects.toThrow('does not take cards');
+    delete process.env.PAYSTACK_SECRET_KEY;
+    await expect(withBusiness(order).svc.startCardPayment('ON-7')).rejects.toThrow('does not take cards');
+  });
+
+  it('refuses a reference that is not this order\'s attempt', async () => {
+    const { svc } = withBusiness(order);
+    await expect(svc.confirmCardPayment('o1', 'ON-7-CARD-zzzzzz')).rejects.toThrow('does not belong');
+  });
+
+  it('marks the order paid only when Paystack confirms the full amount', async () => {
+    process.env.PAYSTACK_SECRET_KEY = 'sk_test';
+    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: true, data: { status: 'success', amount: 249999, currency: 'KES' } }) })) as never;
+    const short = withBusiness(order);
+    expect(await short.svc.confirmCardPayment('o1', 'ON-7-CARD-abc123')).toMatchObject({ paid: false });
+    expect(short.prisma.deliveryOrder.update).not.toHaveBeenCalled();
+
+    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: true, data: { status: 'success', amount: 250000, currency: 'KES' } }) })) as never;
+    const full = withBusiness(order);
+    expect(await full.svc.confirmCardPayment('o1', 'ON-7-CARD-abc123')).toMatchObject({ paid: true, orderId: 'o1' });
+    expect(full.prisma.deliveryOrder.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ paymentStatus: 'PAID', paymentRef: 'ON-7-CARD-abc123', status: 'CONFIRMED' }) }));
+  });
+});

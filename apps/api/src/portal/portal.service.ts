@@ -5,6 +5,7 @@ import { MpesaService } from '../payments/mpesa.service';
 import { SalesService } from '../sales/sales.service';
 import { SaleType } from '@pos/shared';
 import { normalizeKePhone, kePhoneVariants } from '../common/phone';
+import { cardReference, verifyCardPayment } from './paystack-card';
 
 @Injectable()
 export class PortalService {
@@ -42,6 +43,64 @@ export class PortalService {
       return { paid: false, status: status.status, message: status.resultDesc };
     }
 
+    return this.markPaidAndReconcile(order, checkoutRequestId, 'MPESA');
+  }
+
+  /**
+   * Start paying an online order by card (Visa, Mastercard) in Paystack's popup. Public, like the M-Pesa route, so
+   * nothing the client sends about the amount counts: the order's own total is charged, and the reference is
+   * remembered on the order so only this attempt can be confirmed for it.
+   */
+  async startCardPayment(orderNumber: string) {
+    if (typeof orderNumber !== 'string' || !orderNumber.trim()) throw new BadRequestException('reference is required');
+    const order = await this.prisma.deliveryOrder.findUnique({
+      where: { orderNumber },
+      select: { id: true, businessId: true, totalCents: true, paymentStatus: true, customerId: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.paymentStatus === 'PAID') throw new BadRequestException('This order is already paid');
+    const [biz, customer] = await Promise.all([
+      this.prisma.business.findUnique({ where: { id: order.businessId }, select: { paystackPublicKey: true, shortCode: true } }),
+      order.customerId ? this.prisma.customer.findUnique({ where: { id: order.customerId }, select: { email: true } }) : null,
+    ]);
+    if (!biz?.paystackPublicKey || !process.env.PAYSTACK_SECRET_KEY) {
+      throw new BadRequestException('This shop does not take cards online yet. Pay with M-Pesa or on delivery.');
+    }
+    const reference = cardReference(orderNumber);
+    await this.prisma.deliveryOrder.update({ where: { id: order.id }, data: { paymentRef: reference } });
+    return {
+      orderId: order.id,
+      publicKey: biz.paystackPublicKey,
+      // Paystack sends its receipt here: the customer's own address when they gave one.
+      email: customer?.email?.trim() || `shop-${(biz.shortCode ?? order.businessId).toLowerCase()}@avipos.co.ke`,
+      amountCents: order.totalCents,
+      currency: 'KES',
+      reference,
+    };
+  }
+
+  /** After the popup: ask Paystack whether the card was really charged, and only then mark the order paid. */
+  async confirmCardPayment(orderId: string, reference: string) {
+    const order = await this.prisma.deliveryOrder.findUnique({ where: { id: orderId }, include: { items: true } });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.paymentStatus === 'PAID') return { paid: true, orderId, saleId: order.saleId };
+    if (!reference || order.paymentRef !== reference) throw new BadRequestException('This payment does not belong to this order');
+    const check = await verifyCardPayment(reference, order.totalCents, process.env.PAYSTACK_SECRET_KEY);
+    if (!check.paid) return { paid: false, message: check.reason };
+    return this.markPaidAndReconcile(order, reference, 'CARD');
+  }
+
+  /**
+   * The payment is confirmed: mark the order paid (and accepted, if it was waiting) and turn it into a real sale,
+   * so stock, loyalty and eTIMS follow. Building the sale is best-effort; it never un-pays the order.
+   */
+  private async markPaidAndReconcile(
+    order: { id: string; businessId: string; storeId: string; status: string; saleId: string | null; customerId: string | null; totalCents: number; items: Array<{ itemId: string | null; quantity: number }> },
+    reference: string,
+    method: 'MPESA' | 'CARD',
+  ) {
+    const orderId = order.id;
+    const checkoutRequestId = reference;
     await this.prisma.deliveryOrder.update({
       where: { id: orderId },
       data: {
@@ -70,7 +129,7 @@ export class PortalService {
             type: SaleType.NORMAL,
             priceLevel: 'RETAIL',
             items: lineItems,
-            payments: [{ method: 'MPESA', amountCents: order.totalCents, reference: checkoutRequestId }],
+            payments: [{ method, amountCents: order.totalCents, reference: checkoutRequestId }],
           });
           saleId = (sale as { id?: string })?.id ?? null;
           if (saleId) {
@@ -182,7 +241,8 @@ export class PortalService {
   async getMenu(businessId: string) {
     const business = await this.prisma.business.findUnique({
       where: { id: businessId },
-      select: { name: true, taxType: true, posMode: true },
+      // The WhatsApp number is the one the owner chose to publish for orders.
+      select: { name: true, taxType: true, posMode: true, whatsappNumber: true },
     });
     if (!business) return { business: null, categories: [] };
 

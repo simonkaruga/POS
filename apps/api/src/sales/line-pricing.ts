@@ -20,6 +20,8 @@ export interface ClientLine {
   unitPriceCents?: number;
   /** A line discount, percent. */
   discountPercent?: number;
+  /** The size, colour or other variant of the item being sold. */
+  variantId?: string;
 }
 
 export interface CatalogItem {
@@ -39,8 +41,19 @@ export interface Pack {
   isBaseUnit: boolean;
 }
 
+/** A size, colour or other version of an item, with its own prices. */
+export interface Variant {
+  id: string;
+  itemId: string;
+  name: string;
+  retailPriceCents: number;
+  wholesalePriceCents?: number | null;
+  vipPriceCents?: number | null;
+}
+
 export interface PricedLine {
   itemId: string;
+  variantId?: string;
   name: string;
   /** In base units: what stock, voids and returns count. */
   quantity: number;
@@ -58,12 +71,19 @@ export function levelPrice(item: CatalogItem, level: string): number {
   return typeof v === 'number' && v > 0 ? v : item.retailPriceCents;
 }
 
-export function priceLine(item: CatalogItem, line: ClientLine, level: string, pack: Pack | null): PricedLine {
+export function priceLine(item: CatalogItem, line: ClientLine, level: string, pack: Pack | null, variant: Variant | null = null): PricedLine {
   const qty = Number(line.quantity);
-  const base = levelPrice(item, level);
+  if (line.variantId && (!variant || variant.id !== line.variantId || variant.itemId !== item.id)) {
+    throw new BadRequestException(`That size or colour is not set up for ${item.name}`);
+  }
+  // A variant sells at its own price for the level; one it has no price for falls back to its retail price.
+  const base = variant ? levelPrice({ ...variant, id: variant.id }, level) : levelPrice(item, level);
+  const label = variant ? `${item.name} (${variant.name})` : item.name;
   if (line.uomId && (!pack || pack.itemId !== item.id)) throw new BadRequestException(`That pack is not set up for ${item.name}`);
   const factor = pack && !pack.isBaseUnit ? Number(pack.conversionFactor) || 1 : 1;
-  const catalogUnit = pack && !pack.isBaseUnit ? (pack.priceCents ?? Math.round(base * factor)) : base;
+  // A pack's own price is set for the item; a variant in a pack is its own price times the pack size.
+  const packPrice = variant ? null : pack?.priceCents ?? null;
+  const catalogUnit = pack && !pack.isBaseUnit ? (packPrice ?? Math.round(base * factor)) : base;
 
   let unit = catalogUnit;
   let overridden = false;
@@ -79,9 +99,10 @@ export function priceLine(item: CatalogItem, line: ClientLine, level: string, pa
   const totalCents = Math.round(qty * discountedUnit);
   const catalogCents = Math.round(qty * catalogUnit);
   const baseQty = Math.round(qty * factor * 1000) / 1000;
-  const name = pack && !pack.isBaseUnit ? `${item.name} (${qty} × ${pack.unitName})` : item.name;
+  const name = pack && !pack.isBaseUnit ? `${label} (${qty} × ${pack.unitName})` : label;
   return {
     itemId: item.id,
+    ...(variant ? { variantId: variant.id } : {}),
     name,
     quantity: baseQty,
     unitPriceCents: baseQty > 0 ? Math.round(totalCents / baseQty) : discountedUnit,

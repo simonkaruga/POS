@@ -20,6 +20,7 @@ import { UserRole, parseEnabledModules } from '@pos/shared';
 import { requireString } from '../common/validate';
 import { validateLevies } from '../common/hotel-levies';
 import { parseShiftReportEmails } from '../cash-drawer/shift-report-email';
+import { normaliseWhatsAppNumber } from './whatsapp-number';
 
 interface UpdateBusinessDto {
   name?: string;
@@ -50,6 +51,8 @@ interface UpdateBusinessDto {
   tablePrefix?: string;
   receiptHeader?: string;
   receiptFooter?: string;
+  /** The number customers order on, typed any usual way; stored as 2547…. Empty clears it. */
+  whatsappNumber?: string | null;
   enableCashDrawer?: boolean;
   enableBarcodeScanner?: boolean;
   enablePoleDisplay?: boolean;
@@ -183,6 +186,14 @@ export class BusinessService {
       if (pct !== (business.maxCashierDiscountPct ?? null)) {
         if (actorRole && !['OWNER', 'ADMIN'].includes(actorRole)) throw new ForbiddenException('Only the owner can change the cashier discount limit.');
         data.maxCashierDiscountPct = pct;
+      }
+    }
+
+    if (dto.whatsappNumber !== undefined) {
+      try {
+        data.whatsappNumber = normaliseWhatsAppNumber(dto.whatsappNumber);
+      } catch (e) {
+        throw new BadRequestException((e as Error).message);
       }
     }
 
@@ -561,7 +572,7 @@ export class BusinessService {
       where: { id: businessId },
       select: { id: true, name: true, idleMessage: true, idleLogoUrl: true },
     });
-    return business ?? { name: 'Faida POS', idleMessage: 'Welcome!', idleLogoUrl: null };
+    return business ?? { name: 'Avi POS', idleMessage: 'Welcome!', idleLogoUrl: null };
   }
 
   /** Resolve a shortCode (e.g. PREMIE01) or seed-style id (e.g. biz-001) to the real UUID + name */

@@ -24,6 +24,8 @@ import { overrideAllowed } from '../../lib/checkoutLines';
 import { useHeldSalesStore } from '../../stores/heldSales';
 import { Colors } from '../../constants/theme';
 import CustomerPickerModal from '../../components/CustomerPickerModal';
+import VariantPickerModal from '../../components/VariantPickerModal';
+import { variantCartLine, type ItemVariant } from '../../lib/variants';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -39,6 +41,7 @@ interface Item {
   currentStock?: number;
   trackStock?: boolean;
   batches?: Array<{ lotNumber: string; expiryDate?: string; quantity: number }>;
+  variants?: ItemVariant[];
 }
 
 interface Promotion {
@@ -120,6 +123,8 @@ export default function POSScreen() {
   const [showCart, setShowCart] = useState(false);
   const [showCustomerPicker, setShowCustomerPicker] = useState(false);
   const [showHeld, setShowHeld] = useState(false);
+  // An item sold by size or colour waits here while the cashier picks which one.
+  const [variantItem, setVariantItem] = useState<Item | null>(null);
 
   // Per-item editing state (inside cart modal)
   const [editingDiscountId, setEditingDiscountId] = useState<string | null>(null);
@@ -198,9 +203,14 @@ export default function POSScreen() {
 
   // ── Handlers ───────────────────────────────────────────────────────────────
 
-  function handleAddItem(item: Item) {
-    const price = getItemPrice(item, priceLevel);
-    addItem({ id: item.id, name: item.name, unitPriceCents: price, barcode: item.barcode });
+  function handleAddItem(item: Item, variant?: ItemVariant) {
+    if (!variant && item.variants && item.variants.length > 0) {
+      setVariantItem(item);
+      return;
+    }
+    const line = variant ? variantCartLine(item, variant, priceLevel) : null;
+    const price = line ? line.unitPriceCents : getItemPrice(item, priceLevel);
+    addItem(line ?? { id: item.id, name: item.name, unitPriceCents: price, barcode: item.barcode });
 
     // FEFO: check if this item has batches expiring within 30 days
     if (item.batches?.length) {
@@ -466,6 +476,13 @@ export default function POSScreen() {
           <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
         </TouchableOpacity>
       )}
+
+      <VariantPickerModal
+        item={variantItem}
+        priceLevel={priceLevel}
+        onPick={(v) => { const it = variantItem; setVariantItem(null); if (it) handleAddItem(it, v); }}
+        onClose={() => setVariantItem(null)}
+      />
 
       {/* ── Cart Modal ── */}
       <Modal visible={showCart} animationType="slide" presentationStyle="pageSheet">

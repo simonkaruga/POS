@@ -11,12 +11,13 @@ import type { CartItem } from '../stores/cart';
  * collected "did not cover the total" and the sale was refused.
  */
 export function toCheckoutLines(items: CartItem[]): {
-  lines: Array<{ itemId: string; quantity: number }>;
+  lines: Array<{ itemId: string; quantity: number; variantId?: string }>;
   /** Total the cart lines were marked down by, to add to the sale discount. */
   lineDiscountCents: number;
 } {
   return {
-    lines: items.map((i) => ({ itemId: i.id, quantity: i.quantity })),
+    // A size or colour line carries its item and variant separately; the server prices and stocks the variant.
+    lines: items.map((i) => ({ itemId: i.itemId ?? i.id, quantity: i.quantity, ...(i.variantId ? { variantId: i.variantId } : {}) })),
     lineDiscountCents: items.reduce((sum, i) => sum + markdownPerUnit(i) * i.quantity, 0),
   };
 }

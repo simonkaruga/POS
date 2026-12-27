@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { BrowserMultiFormatReader as _unused } from '@zxing/browser'; // camera logic moved to CameraModal
 import { api } from '../lib/api';
-import { usePOSStore, type ApiItem, type PriceLevel } from '../stores/pos';
+import { usePOSStore, type ApiItem, type ItemVariant, type PriceLevel } from '../stores/pos';
+import VariantPicker from '../components/pos/VariantPicker';
 import { useAuthStore } from '../stores/auth';
 import PaymentModal from '../components/PaymentModal';
 import CameraModal from '../components/pos/CameraModal';
@@ -116,7 +117,7 @@ export default function SupermarketPOSPage() {
   const user = useAuthStore((s) => s.user);
 
   const {
-    cart, addToCart, removeFromCart, updateQuantity, updateDiscount, clearCart,
+    cart, addToCart, addVariantToCart, removeFromCart, updateQuantity, updateDiscount, clearCart,
     priceLevel, setPriceLevel,
     customerId, customerName, setCustomer,
     heldSales, holdCurrentSale, resumeHeldSale, discardHeldSale,
@@ -135,6 +136,7 @@ export default function SupermarketPOSPage() {
   const [_lastReceipt, setLastReceipt] = useState<SaleResult | null>(null);
   const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
   const [lastScanned, setLastScanned] = useState<ApiItem | null>(null);
+  const [variantPick, setVariantPick] = useState<{ item: ApiItem; qty: number } | null>(null);
   const [flashItem, setFlashItem] = useState<string | null>(null);   // itemId that just changed
   const [loyaltyDiscountApplied, setLoyaltyDiscountApplied] = useState(false);
   const [loyaltyDiscountCents, setLoyaltyDiscountCents] = useState(0);
@@ -259,7 +261,29 @@ export default function SupermarketPOSPage() {
 
   // ─── Scan / Add item ─────────────────────────────────────────
 
+  const resetScan = useCallback(() => {
+    setScan('');
+    setQtyMultiplier('');
+    setNumpadBuffer('');
+    scanRef.current?.focus();
+  }, []);
+
+  // One size or colour of an item: the scanned variant, or the one picked from the list.
+  const addVariant = useCallback((item: ApiItem, variant: ItemVariant, qty = 1) => {
+    for (let i = 0; i < qty; i++) addVariantToCart(item, variant);
+    setLastScanned(item);
+    setFlashItem(item.id);
+    setTimeout(() => setFlashItem(null), 800);
+    resetScan();
+  }, [addVariantToCart, resetScan]);
+
   const addItemById = useCallback((item: ApiItem, qty = 1) => {
+    // Sold by size or colour: ask which one first.
+    if (item.variants && item.variants.length > 0) {
+      setVariantPick({ item, qty });
+      resetScan();
+      return;
+    }
     const isOos = item.trackStock && (item.currentStock ?? 0) <= 0;
     const canOversell = !item.negativeStockPolicy || item.negativeStockPolicy !== 'BLOCK';
     if (isOos && canOversell) {
@@ -289,6 +313,13 @@ export default function SupermarketPOSPage() {
       if (found) { addItemById(found, qty); return; }
     }
 
+    // A variant's own barcode or SKU (the size 42 sticker) adds that variant.
+    const code = scan.trim().toLowerCase();
+    for (const it of items) {
+      const v = it.variants?.find((x) => x.barcode?.toLowerCase() === code || x.sku?.toLowerCase() === code);
+      if (v) { addVariant(it, v, scanQty(qtyMultiplier)); return; }
+    }
+
     // Barcode exact match first
     const byBarcode = items.find((i) => i.barcode?.toLowerCase() === scan.trim().toLowerCase());
     if (byBarcode) {
@@ -311,7 +342,7 @@ export default function SupermarketPOSPage() {
       const qty = scanQty(qtyMultiplier);
       addItemById(byName, qty);
     }
-  }, [scan, items, qtyMultiplier, addItemById]);
+  }, [scan, items, qtyMultiplier, addItemById, addVariant]);
 
   // Numpad logic
   const numpadPress = (val: string) => {
@@ -405,7 +436,7 @@ export default function SupermarketPOSPage() {
         const changeCents = cashPayment ? Math.max(0, cashPayment.amountCents - totalCents) : 0;
         const ch = new BroadcastChannel('pos-pole-display');
         ch.postMessage({
-          businessName: businessSettings?.name ?? 'Faida POS',
+          businessName: businessSettings?.name ?? 'Avi POS',
           items: [],
           subtotalCents: 0,
           discountCents: 0,
@@ -419,7 +450,7 @@ export default function SupermarketPOSPage() {
         setTimeout(() => {
           try {
             const ch2 = new BroadcastChannel('pos-pole-display');
-            ch2.postMessage({ businessName: businessSettings?.name ?? 'Faida POS', items: [], subtotalCents: 0, discountCents: 0, vatCents: 0, totalCents: 0, status: 'idle' });
+            ch2.postMessage({ businessName: businessSettings?.name ?? 'Avi POS', items: [], subtotalCents: 0, discountCents: 0, vatCents: 0, totalCents: 0, status: 'idle' });
             ch2.close();
           } catch { /* ignore */ }
         }, 4000);
@@ -437,7 +468,7 @@ export default function SupermarketPOSPage() {
 
       const receipt: ReceiptData = {
         receiptNumber: result.receiptNumber,
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         storeName: effectiveStoreName,
         date: new Date().toISOString(),
         cashierName: user?.name ?? 'Cashier',
@@ -513,7 +544,7 @@ export default function SupermarketPOSPage() {
   });
 
   // ─── Pole Display Broadcast ───────────────────────────────────
-  const businessNameForPole = businessSettings?.name ?? 'Faida POS';
+  const businessNameForPole = businessSettings?.name ?? 'Avi POS';
 
   // Store businessId so PoleDisplayPage can fetch its config
   useEffect(() => {
@@ -607,7 +638,7 @@ export default function SupermarketPOSPage() {
             <div className="w-6 h-6 rounded bg-blue-600 flex items-center justify-center">
               <Zap className="w-3.5 h-3.5 text-white" />
             </div>
-            <span className="font-black text-white tracking-wide text-sm hidden sm:inline">Faida</span>
+            <span className="font-black text-white tracking-wide text-sm hidden sm:inline">Avi</span>
           </div>
           <div className="h-4 w-px bg-slate-700 hidden sm:block" />
           <span className="text-xs bg-blue-900 text-blue-300 px-2 py-0.5 rounded font-mono shrink-0">
@@ -1312,6 +1343,15 @@ export default function SupermarketPOSPage() {
           receipt={receiptData}
           onClose={() => { setShowPrintModal(false); setPrintNotice(''); setLastReceipt(null); setReceiptData(null); }}
           notice={printNotice || undefined}
+        />
+      )}
+
+      {variantPick && (
+        <VariantPicker
+          item={variantPick.item}
+          priceLevel={priceLevel}
+          onPick={(v) => { addVariant(variantPick.item, v, variantPick.qty); setVariantPick(null); }}
+          onClose={() => { setVariantPick(null); scanRef.current?.focus(); }}
         />
       )}
     </div>

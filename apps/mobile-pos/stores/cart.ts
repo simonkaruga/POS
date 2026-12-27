@@ -10,6 +10,9 @@ export interface CartItem {
   quantity: number;
   discountPercent: number; // per-item discount 0-100
   barcode?: string;
+  /** For a size/colour line: the real item id (the line's own id is "item::v:variant") and the variant sold. */
+  itemId?: string;
+  variantId?: string;
 }
 
 export interface FEFOAlert {
