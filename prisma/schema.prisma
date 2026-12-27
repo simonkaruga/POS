@@ -16,7 +16,8 @@ model Business {
   name                          String
   taxType                       String                @default("VAT")
   serviceChargeRate             Float                 @default(10)
-  negativePolicyDefault         String                @default("WARN")
+  /// What a sale does when stock would go below zero: BLOCK, WARN or ALLOW. New businesses start at BLOCK (the database default since the first migration).
+  negativePolicyDefault         String                @default("BLOCK")
   posMode                       String                @default("RETAIL")
   enabledModules                String                @default("[]")
   /// The moment fuel, hotel, pharmacy, cyber and appointment takings started becoming real Sales (receipt, eTIMS, Z-report,
@@ -1506,6 +1507,10 @@ model SuperAdmin {
   email        String   @unique
   passwordHash String
   name         String
+  /// Authenticator-app secret (base32). Set by 2FA setup; only required at sign-in once totpEnabled.
+  totpSecret   String?
+  /// On after the admin proved a code from their authenticator app: sign-in then needs one every time.
+  totpEnabled  Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -2793,7 +2798,7 @@ model FuelShiftReading {
   openingLitres Float
   closingLitres Float?
   createdAt     DateTime  @default(now())
-  shift         FuelShift @relation(fields: [shiftId], references: [id])
+  shift         FuelShift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
 
   @@index([shiftId])
 }
@@ -3224,6 +3229,7 @@ model AgentVisit {
   customer     Customer @relation(fields: [customerId], references: [id])
 
   @@index([agentId])
+  @@index([businessId])
   @@index([customerId])
   @@index([visitedAt])
 }

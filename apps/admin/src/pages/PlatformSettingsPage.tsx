@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { adminApi } from '../lib/api';
 import { C } from '../generated/tokens';
+import TwoFactorCard from '../components/TwoFactorCard';
 
 
 function Icon({ d, size = 16, color }: { d: string; size?: number; color?: string }) {
@@ -91,7 +92,7 @@ export default function PlatformSettingsPage() {
         <div style={{ fontSize: '0.6875rem', fontWeight: 700, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>
           Platform Settings
         </div>
-        <div style={{ fontSize: '0.8125rem', color: C.textMuted }}>IP whitelist & super-admin audit trail</div>
+        <div style={{ fontSize: '0.8125rem', color: C.textMuted }}>Two-factor sign-in, IP whitelist & super-admin audit trail</div>
       </div>
 
       {msg && (
@@ -103,6 +104,8 @@ export default function PlatformSettingsPage() {
           fontSize: '0.8125rem',
         }}>{msg}</div>
       )}
+
+      <TwoFactorCard />
 
       {/* IP Whitelist */}
       <div style={{ background: C.card, border: `1px solid ${C.cardBorder}`, borderRadius: 14, overflow: 'hidden' }}>

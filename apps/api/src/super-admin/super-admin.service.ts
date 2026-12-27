@@ -1,3 +1,6 @@
+import * as speakeasy from 'speakeasy';
+import * as QRCode from 'qrcode';
+import { superAdminSecret } from './super-admin-secret';
 import { Injectable, UnauthorizedException, BadRequestException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { LicenseAuthorityService } from '../licensing/license-authority.service';
@@ -54,19 +57,62 @@ export class SuperAdminService {
     private licenseAuthority: LicenseAuthorityService,
   ) {}
 
-  async login(email: string, password: string): Promise<{ token: string }> {
+  async login(email: string, password: string, totpCode?: string): Promise<{ token: string }> {
+    const secret = superAdminSecret();
+    if (typeof email !== 'string' || typeof password !== 'string') throw new UnauthorizedException('Invalid credentials');
     const admin = await this.prisma.superAdmin.findUnique({ where: { email } });
     if (!admin) throw new UnauthorizedException('Invalid credentials');
 
     const valid = await bcrypt.compare(password, admin.passwordHash);
     if (!valid) throw new UnauthorizedException('Invalid credentials');
 
+    // With an authenticator app set up, the password alone is not enough.
+    if (admin.totpEnabled && admin.totpSecret) {
+      if (!totpCode) throw new UnauthorizedException('TOTP_REQUIRED: enter the 6-digit code from your authenticator app');
+      if (!checkTotp(admin.totpSecret, totpCode)) throw new UnauthorizedException('That code is wrong or has expired');
+    }
+
     const token = this.jwt.sign(
       { sub: admin.id, email: admin.email, role: 'SUPER_ADMIN' },
-      { secret: process.env.SUPER_ADMIN_SECRET ?? 'super-admin-change-me', expiresIn: '8h' },
+      { secret, expiresIn: '8h' },
     );
 
     return { token };
+  }
+
+  /** Start two-factor sign-in: a new authenticator secret, not yet required until confirmed with a code. */
+  async startTotpSetup(adminId: string) {
+    const admin = await this.prisma.superAdmin.findUnique({ where: { id: adminId } });
+    if (!admin) throw new UnauthorizedException('Super admin not found');
+    if (admin.totpEnabled) throw new BadRequestException('Two-factor sign-in is already on. Turn it off first to set up a new device.');
+    const secret = speakeasy.generateSecret({ name: `Avi POS Admin (${admin.email})`, length: 20 });
+    await this.prisma.superAdmin.update({ where: { id: admin.id }, data: { totpSecret: secret.base32 } });
+    // A QR image to scan with Google Authenticator, Microsoft Authenticator or similar; the secret to type in otherwise.
+    const qrDataUrl = await QRCode.toDataURL(secret.otpauth_url ?? '', { margin: 1, width: 220 });
+    return { secret: secret.base32, otpauthUrl: secret.otpauth_url, qrDataUrl };
+  }
+
+  /** Turn two-factor on, once the admin proves their app shows the right code. */
+  async confirmTotp(adminId: string, code: string) {
+    const admin = await this.prisma.superAdmin.findUnique({ where: { id: adminId } });
+    if (!admin?.totpSecret) throw new BadRequestException('Start the setup first');
+    if (!checkTotp(admin.totpSecret, code)) throw new BadRequestException('That code is wrong or has expired');
+    await this.prisma.superAdmin.update({ where: { id: admin.id }, data: { totpEnabled: true } });
+    return { enabled: true };
+  }
+
+  /** Turn two-factor off: needs a current code, so a stolen session alone cannot remove it. */
+  async disableTotp(adminId: string, code: string) {
+    const admin = await this.prisma.superAdmin.findUnique({ where: { id: adminId } });
+    if (!admin?.totpEnabled || !admin.totpSecret) return { enabled: false };
+    if (!checkTotp(admin.totpSecret, code)) throw new BadRequestException('That code is wrong or has expired');
+    await this.prisma.superAdmin.update({ where: { id: admin.id }, data: { totpEnabled: false, totpSecret: null } });
+    return { enabled: false };
+  }
+
+  async totpStatus(adminId: string) {
+    const admin = await this.prisma.superAdmin.findUnique({ where: { id: adminId }, select: { totpEnabled: true } });
+    return { enabled: !!admin?.totpEnabled };
   }
 
   /** Bootstrap first super admin from env vars (called on module init) */
@@ -1210,4 +1256,10 @@ export class SuperAdminService {
       },
     });
   }
+}
+
+/** A 6-digit authenticator code, allowing one 30-second step of clock drift either way. */
+function checkTotp(secret: string, code: unknown): boolean {
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) return false;
+  return speakeasy.totp.verify({ secret, encoding: 'base32', token: code.trim(), window: 1 });
 }

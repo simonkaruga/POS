@@ -2,6 +2,7 @@ import { Injectable, CanActivate, ExecutionContext, UnauthorizedException, Forbi
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Request } from 'express';
+import { superAdminSecret } from './super-admin-secret';
 
 /** Validates JWT tokens signed with SUPER_ADMIN_SECRET and enforces IP whitelist. */
 @Injectable()
@@ -21,7 +22,7 @@ export class SuperAdminAuthGuard implements CanActivate {
     const token = auth.slice(7);
     let payload: any;
     try {
-      payload = this.jwt.verify(token, { secret: process.env.SUPER_ADMIN_SECRET ?? 'super-admin-change-me' });
+      payload = this.jwt.verify(token, { secret: superAdminSecret() });
       (req as any).superAdmin = payload;
     } catch {
       throw new UnauthorizedException('Invalid or expired super admin token');

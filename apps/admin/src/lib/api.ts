@@ -81,8 +81,14 @@ async function requestRoot<T>(path: string, opts: RequestInit = {}): Promise<T> 
 }
 
 export const adminApi = {
-  login: (email: string, password: string) =>
-    request<{ token: string }>('/login', { method: 'POST', body: JSON.stringify({ email, password }) }, true),
+  login: (email: string, password: string, totpCode?: string) =>
+    request<{ token: string }>('/login', { method: 'POST', body: JSON.stringify({ email, password, ...(totpCode ? { totpCode } : {}) }) }, true),
+
+  // Two-factor sign-in for the signed-in super admin.
+  getTotpStatus: () => request<{ enabled: boolean }>('/2fa'),
+  startTotpSetup: () => request<{ secret: string; otpauthUrl: string; qrDataUrl: string }>('/2fa/setup', { method: 'POST' }),
+  confirmTotp: (code: string) => request<{ enabled: boolean }>('/2fa/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
+  disableTotp: (code: string) => request<{ enabled: boolean }>('/2fa/disable', { method: 'POST', body: JSON.stringify({ code }) }),
 
   getStats: () => request<any>('/stats'),
 
