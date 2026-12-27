@@ -61,3 +61,23 @@ describe('overrideAllowed', () => {
     expect(overrideAllowed(25001, 25000)).toBe(false);
   });
 });
+
+import { variantCartLine, variantIsOut, variantPrice } from '../lib/variants';
+
+describe('variants on the phone till', () => {
+  const shoe = { id: 'shoe', name: 'Rubber shoe' };
+  const v42 = { id: 'v42', name: 'Size 42', retailPriceCents: 160000, wholesalePriceCents: 140000, trackStock: true, currentStock: 0 };
+
+  it('makes a line of its own, at the variant price for the level', () => {
+    expect(variantCartLine(shoe, v42, 'RETAIL')).toEqual(expect.objectContaining({ id: 'shoe::v:v42', itemId: 'shoe', variantId: 'v42', name: 'Rubber shoe (Size 42)', unitPriceCents: 160000 }));
+    expect(variantPrice(v42, 'WHOLESALE')).toBe(140000);
+    expect(variantPrice(v42, 'VIP')).toBe(160000);
+    expect(variantIsOut(v42)).toBe(true);
+    expect(variantIsOut({ ...v42, trackStock: false })).toBe(false);
+  });
+
+  it('sends the real item id and the variant to the server', () => {
+    const line = { ...variantCartLine(shoe, v42, 'RETAIL'), quantity: 2, discountPercent: 0, originalPriceCents: 160000, catalogPriceCents: 160000 };
+    expect(toCheckoutLines([line]).lines).toEqual([{ itemId: 'shoe', quantity: 2, variantId: 'v42' }]);
+  });
+});

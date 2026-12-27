@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Faida Agent",
+    "name": "Avi Agent",
     "slug": "faida-agent",
     "version": "1.2.0",
     "orientation": "portrait",
@@ -9,12 +9,12 @@
     "userInterfaceStyle": "light",
     "androidStatusBar": {
       "barStyle": "dark-content",
-      "backgroundColor": "#F3F6FC"
+      "backgroundColor": "#FBF6EF"
     },
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#01275C"
+      "backgroundColor": "#3D1113"
     },
     "ios": {
       "supportsTablet": true,
@@ -30,7 +30,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#01275C"
+        "backgroundColor": "#A3332B"
       },
       "package": "co.ke.faida.agent",
       "permissions": [
@@ -46,7 +46,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Faida Agent to use your location to register and visit customers."
+          "locationWhenInUsePermission": "Allow Avi Agent to use your location to register and visit customers."
         }
       ],
       [

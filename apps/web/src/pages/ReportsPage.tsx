@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, Fragment } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -483,13 +483,13 @@ function printHtml(title: string, bodyHtml: string): void {
   body{font-family:Arial,sans-serif;font-size:11pt;color:#111;padding:20px 30px}
   h1{font-size:16pt;margin-bottom:2px}
   .sub{font-size:9pt;color:#666;margin-bottom:12px}
-  h2{font-size:12pt;background:#f0f0f0;padding:5px 8px;margin:14px 0 4px;border-left:4px solid #1F6BFF}
+  h2{font-size:12pt;background:#f0f0f0;padding:5px 8px;margin:14px 0 4px;border-left:4px solid #A3332B}
   table{width:100%;border-collapse:collapse;margin-bottom:8px}
   th{text-align:left;padding:5px 8px;border-bottom:2px solid #ccc;font-size:9pt;white-space:nowrap}
   th.r,td.r{text-align:right}
   td{padding:4px 8px;border-bottom:1px solid #eee;font-size:10pt}
   tfoot td{font-weight:bold;border-top:2px solid #ccc;border-bottom:none}
-  .grand{font-size:12pt;font-weight:bold;padding:10px 8px;border-top:3px solid #1F6BFF;margin-top:8px}
+  .grand{font-size:12pt;font-weight:bold;padding:10px 8px;border-top:3px solid #A3332B;margin-top:8px}
   @media print{@page{margin:15mm}}
 </style>
 </head><body>
@@ -866,7 +866,7 @@ export default function ReportsPage() {
       name: string;
       totalCents: number;
       totalQty: number;
-      items: Array<{ name: string; qty: number; totalCents: number }>;
+      items: Array<{ name: string; qty: number; totalCents: number; variants?: Array<{ name: string; qty: number; totalCents: number }> }>;
     }>;
     grandTotalCents: number;
     grandTotalQty: number;
@@ -2119,10 +2119,13 @@ export default function ReportsPage() {
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => {
+                              // Names are typed by staff: escaped, so a name cannot put markup into the print page.
+                              const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
                               const deptRows = itemSummaryData.categories.map((cat) =>
-                                `<h2>${cat.name} &mdash; ${cat.totalQty} items &mdash; ${formatKES(cat.totalCents)}</h2>
+                                `<h2>${esc(cat.name)} &mdash; ${cat.totalQty} items &mdash; ${formatKES(cat.totalCents)}</h2>
                                 <table><thead><tr><th>Item Name</th><th class="r">Qty</th><th class="r">Amount</th></tr></thead><tbody>
-                                ${cat.items.map((i) => `<tr><td>${i.name}</td><td class="r">${i.qty}</td><td class="r">${formatKES(i.totalCents)}</td></tr>`).join('')}
+                                ${cat.items.map((i) => `<tr><td>${esc(i.name)}</td><td class="r">${i.qty}</td><td class="r">${formatKES(i.totalCents)}</td></tr>`
+                                  + (i.variants ?? []).map((v) => `<tr><td style="padding-left:24px;color:#666">${esc(v.name)}</td><td class="r">${v.qty}</td><td class="r">${formatKES(v.totalCents)}</td></tr>`).join('')).join('')}
                                 </tbody><tfoot><tr><td>Subtotal</td><td class="r">${cat.totalQty}</td><td class="r">${formatKES(cat.totalCents)}</td></tr></tfoot></table>`
                               ).join('');
                               printHtml('Item Summary Report', `<h1>Item Summary Report</h1><p class="sub">${startDate.substring(0,10)} to ${endDate.substring(0,10)}</p>${deptRows}<div class="grand">Grand Total &mdash; ${itemSummaryData.grandTotalQty} items &mdash; ${formatKES(itemSummaryData.grandTotalCents)}</div>`);
@@ -2137,6 +2140,7 @@ export default function ReportsPage() {
                               for (const cat of itemSummaryData.categories) {
                                 for (const item of cat.items) {
                                   rows.push([cat.name, item.name, String(item.qty), (item.totalCents / 100).toFixed(2)]);
+                                  for (const v of item.variants ?? []) rows.push([cat.name, `${item.name} — ${v.name}`, String(v.qty), (v.totalCents / 100).toFixed(2)]);
                                 }
                                 rows.push(['', `SUBTOTAL — ${cat.name}`, String(cat.totalQty), (cat.totalCents / 100).toFixed(2)]);
                                 rows.push(['', '', '', '']);
@@ -2176,7 +2180,8 @@ export default function ReportsPage() {
                                 {cat.items.map((item) => {
                                   const pct = cat.totalCents > 0 ? (item.totalCents / cat.totalCents) * 100 : 0;
                                   return (
-                                    <tr key={item.name} className="hover:bg-gray-50">
+                                    <Fragment key={item.name}>
+                                    <tr className="hover:bg-gray-50">
                                       <td className="px-8 py-2.5 text-gray-800">{item.name}</td>
                                       <td className="px-5 py-2.5 text-right text-gray-500 w-20">{item.qty}</td>
                                       <td className="px-5 py-2.5 text-right font-medium w-36">{formatKES(item.totalCents)}</td>
@@ -2192,6 +2197,15 @@ export default function ReportsPage() {
                                         </div>
                                       </td>
                                     </tr>
+                                    {(item.variants ?? []).map((v) => (
+                                      <tr key={`${item.name}::${v.name}`} className="text-xs">
+                                        <td className="pl-14 pr-5 py-1.5 text-gray-500">{v.name}</td>
+                                        <td className="px-5 py-1.5 text-right text-gray-500 w-20">{v.qty}</td>
+                                        <td className="px-5 py-1.5 text-right text-gray-500 w-36">{formatKES(v.totalCents)}</td>
+                                        <td className="w-32" />
+                                      </tr>
+                                    ))}
+                                    </Fragment>
                                   );
                                 })}
                               </tbody>
@@ -2356,7 +2370,7 @@ export default function ReportsPage() {
                           onClick={() => {
                             if (!plData) return;
                             const margin = plData.revenueCents > 0 ? ((plData.netProfitCents / plData.revenueCents) * 100).toFixed(1) : '0.0';
-                            printHtml('Profit & Loss Statement', `<h1>Profit &amp; Loss Statement</h1><p class="sub">${startDate.substring(0,10)} to ${endDate.substring(0,10)}</p><table><tbody><tr><td>Revenue</td><td class="r" style="color:#16a34a">${formatKES(plData.revenueCents)}</td></tr><tr><td style="padding-left:20px">Cost of Goods Sold</td><td class="r" style="color:#dc2626">(${formatKES(plData.cogsCents)})</td></tr><tr style="font-weight:bold;border-top:2px solid #ccc"><td>Gross Profit</td><td class="r" style="color:${plData.grossProfitCents>=0?'#16a34a':'#dc2626'}">${formatKES(plData.grossProfitCents)}</td></tr><tr><td style="padding-left:20px">Operating Expenses</td><td class="r" style="color:#dc2626">(${formatKES(plData.expensesCents)})</td></tr><tr style="font-weight:bold;border-top:2px solid #1F6BFF"><td>Net Profit</td><td class="r" style="color:${plData.netProfitCents>=0?'#16a34a':'#dc2626'}">${formatKES(plData.netProfitCents)}</td></tr></tbody></table><p style="text-align:right;color:#888;font-size:9pt;margin-top:8px">Net Margin: ${margin}%</p>`);
+                            printHtml('Profit & Loss Statement', `<h1>Profit &amp; Loss Statement</h1><p class="sub">${startDate.substring(0,10)} to ${endDate.substring(0,10)}</p><table><tbody><tr><td>Revenue</td><td class="r" style="color:#16a34a">${formatKES(plData.revenueCents)}</td></tr><tr><td style="padding-left:20px">Cost of Goods Sold</td><td class="r" style="color:#dc2626">(${formatKES(plData.cogsCents)})</td></tr><tr style="font-weight:bold;border-top:2px solid #ccc"><td>Gross Profit</td><td class="r" style="color:${plData.grossProfitCents>=0?'#16a34a':'#dc2626'}">${formatKES(plData.grossProfitCents)}</td></tr><tr><td style="padding-left:20px">Operating Expenses</td><td class="r" style="color:#dc2626">(${formatKES(plData.expensesCents)})</td></tr><tr style="font-weight:bold;border-top:2px solid #A3332B"><td>Net Profit</td><td class="r" style="color:${plData.netProfitCents>=0?'#16a34a':'#dc2626'}">${formatKES(plData.netProfitCents)}</td></tr></tbody></table><p style="text-align:right;color:#888;font-size:9pt;margin-top:8px">Net Margin: ${margin}%</p>`);
                           }}
                           className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800"
                         >
@@ -3612,7 +3626,7 @@ export default function ReportsPage() {
                               <div style="text-align:right;font-size:9pt">Sales: <strong>${emp.salesCount}</strong> &bull; Revenue: <strong>${formatKES(emp.totalCents)}</strong> &bull; M-Pesa: <strong>${formatKES(emp.mpesaTotalCents)}</strong></div>
                             </div>
                             ${catRows}${mpesaRows}
-                            <div style="margin-top:8px;padding:6px;background:#f0f9ff;border-left:4px solid #1F6BFF">
+                            <div style="margin-top:8px;padding:6px;background:#fcf2f0;border-left:4px solid #A3332B">
                               Cash Expected = Total Revenue (${formatKES(emp.totalCents)}) &minus; M-Pesa (${formatKES(emp.mpesaTotalCents)}) = <strong>${formatKES(emp.totalCents - emp.mpesaTotalCents)}</strong>
                             </div>
                           </div>`;
@@ -4229,7 +4243,7 @@ export default function ReportsPage() {
                     <div>
                       <h2 className="text-lg font-semibold text-gray-900">Full Data Export</h2>
                       <p className="text-sm text-gray-500 mt-1">
-                        Exports all business data: items, sales (last 10,000), customers, expenses, suppliers, employees.
+                        Exports all business data: items, sales (last 50,000), customers, expenses, suppliers, employees.
                         Use for data portability, backup, or migration.
                       </p>
                     </div>
@@ -4252,7 +4266,7 @@ export default function ReportsPage() {
                       Download Full Data Export (JSON)
                     </button>
                     <p className="text-xs text-gray-400">
-                      Note: Large datasets may take a moment to generate. Sales limited to last 10,000 transactions.
+                      Note: Large datasets may take a moment to generate. Sales limited to the last 50,000 transactions.
                     </p>
                   </div>
                 </div>

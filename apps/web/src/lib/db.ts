@@ -23,6 +23,8 @@ export interface CachedItem {
   totApplicable: boolean;
   trackStock: boolean;
   currentStock: number;
+  /** Sizes and colours, so the till can still offer them offline. Not indexed, so no schema version change. */
+  variants?: Array<{ id: string; name: string; barcode?: string | null; retailPriceCents: number; wholesalePriceCents?: number | null; vipPriceCents?: number | null; trackStock?: boolean; currentStock?: number }>;
   syncedAt: number; // timestamp
 }
 

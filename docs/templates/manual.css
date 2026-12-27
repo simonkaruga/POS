@@ -144,7 +144,7 @@ hr{border:none;border-top:1px solid var(--border2);margin:48px 0}
   .content{color:#1e293b}
   p,li{color:#334155!important}
   h1,h2,h3,h4,h5{color:#0f172a!important}
-  .chapter-number{color:#2563eb!important}
+  .chapter-number{color:#872722!important}
   .chapter-header{border-bottom-color:#e2e8f0!important}
   h2{border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-top:32px}
   code{background:#f1f5f9!important;border-color:#e2e8f0!important;color:#0369a1!important}
@@ -158,11 +158,11 @@ hr{border:none;border-top:1px solid var(--border2);margin:48px 0}
   .callout-important{background:#fef2f2!important;border-color:#fca5a5!important}
   .callout-important .callout-body h5{color:#dc2626!important}
   .callout-info{background:#eff6ff!important;border-color:#93c5fd!important}
-  .callout-info .callout-body h5{color:#2563eb!important}
+  .callout-info .callout-body h5{color:#872722!important}
   th{background:#f1f5f9!important;color:#0f172a!important}
   td{color:#334155!important}
   tr:nth-child(even) td{background:#f8fafc!important}
-  .badge-blue{background:#eff6ff!important;color:#2563eb!important}
+  .badge-blue{background:#eff6ff!important;color:#872722!important}
   .badge-green{background:#f0fdf4!important;color:#16a34a!important}
   .badge-amber{background:#fffbeb!important;color:#d97706!important}
   .badge-red{background:#fef2f2!important;color:#dc2626!important}
@@ -176,7 +176,7 @@ hr{border:none;border-top:1px solid var(--border2);margin:48px 0}
   section:first-of-type{page-break-before:avoid}
   .no-break{page-break-inside:avoid}
   .step{page-break-inside:avoid}
-  .step-num{background:#2563eb!important}
-  a{color:#2563eb!important}
-  .cover-badge{background:#eff6ff!important;color:#2563eb!important;border-color:#93c5fd!important}
+  .step-num{background:#872722!important}
+  a{color:#872722!important}
+  .cover-badge{background:#eff6ff!important;color:#872722!important;border-color:#93c5fd!important}
 }

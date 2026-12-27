@@ -1,5 +1,5 @@
 import { Feature } from '@pos/shared';
-import { RequiresFeature } from '../auth/subscription.guard';
+import { RequiresFeature, SkipSubscriptionCheck } from '../auth/subscription.guard';
 import { Controller, Get, Post, Query, Body, UseGuards, Param, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { ReportsService } from './reports.service';
@@ -331,7 +331,8 @@ export class ReportsController {
     );
   }
 
-  @RequiresFeature(Feature.REPORTS_CUSTOM)
+  // The owner's data is theirs on every plan, and still downloadable after a plan lapses or is cancelled.
+  @SkipSubscriptionCheck()
   @Get('full-data-export')
   async fullDataExport(@Query('businessId') businessId: string) {
     return this.reports.fullDataExport(businessId);

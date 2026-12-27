@@ -12,6 +12,7 @@ import { useAuthStore } from '../stores/auth';
 import { useKdsRealtime } from '../lib/useKdsRealtime';
 import { printKOTDirect, type KOTPrinterConfig, type KOTData } from '../lib/printer';
 import { toastKotFailure } from '../lib/kotPrintFeedback';
+import { describeLoadError } from '../components/ui';
 
 interface KOTItem {
   id: string;
@@ -166,7 +167,7 @@ function PinClaimModal({
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '16px', padding: '1.75rem', width: '100%', maxWidth: '360px', textAlign: 'center' }}>
+      <div style={{ background: '#140A08', border: '1px solid #1e293b', borderRadius: '16px', padding: '1.75rem', width: '100%', maxWidth: '360px', textAlign: 'center' }}>
         <ChefHat style={{ width: 40, height: 40, color: '#f59e0b', margin: '0 auto 0.75rem' }} />
         <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#f1f5f9', marginBottom: '0.25rem' }}>Chef Sign-in</h2>
         <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '1.25rem' }}>
@@ -201,7 +202,7 @@ function PinClaimModal({
         {/* PIN dots */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
           {[0,1,2,3,4,5].map(i => (
-            <div key={i} style={{ width: 14, height: 14, borderRadius: '50%', background: i < pin.length ? '#f59e0b' : '#1e293b', border: '1.5px solid #334155', transition: 'background 0.1s' }} />
+            <div key={i} style={{ width: 14, height: 14, borderRadius: '50%', background: i < pin.length ? '#f59e0b' : '#2A1A19', border: '1.5px solid #334155', transition: 'background 0.1s' }} />
           ))}
         </div>
 
@@ -227,7 +228,7 @@ function PinClaimModal({
             Cancel
           </button>
           <button onClick={() => void handleSubmit()} disabled={!pin || loading}
-            style={{ flex: 2, padding: '0.75rem', borderRadius: '10px', border: 'none', background: pin ? '#f59e0b' : '#1e293b', color: pin ? '#000' : '#64748b', fontSize: '0.875rem', fontWeight: 700, cursor: pin ? 'pointer' : 'not-allowed', transition: 'all 0.15s' }}>
+            style={{ flex: 2, padding: '0.75rem', borderRadius: '10px', border: 'none', background: pin ? '#f59e0b' : '#2A1A19', color: pin ? '#000' : '#64748b', fontSize: '0.875rem', fontWeight: 700, cursor: pin ? 'pointer' : 'not-allowed', transition: 'all 0.15s' }}>
             {loading ? 'Verifying…' : 'Claim KOT'}
           </button>
         </div>
@@ -276,7 +277,7 @@ export default function KDSPage() {
   });
   const tablePrefix = bizSettings?.tablePrefix ?? 'T';
 
-  const { data: orders = [], isFetching } = useQuery<KDSOrder[]>({
+  const { data: orders = [], isFetching, error: ordersError } = useQuery<KDSOrder[]>({
     queryKey: ['kds-orders', storeId],
     queryFn: () => api.get<KDSOrder[]>(`/hospitality/kds/orders?storeId=${storeId}`),
     enabled: !!storeId,
@@ -469,7 +470,15 @@ export default function KDSPage() {
 
       {/* KOT Grid */}
       <div className="flex-1 overflow-y-auto p-3 md:p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {visible.length === 0 ? (
+        {ordersError && orders.length === 0 ? (
+          // A failed load used to read "All clear!", so a kitchen whose screen could not reach the server saw no tickets
+          // and no warning.
+          <div role="alert" className="flex flex-col items-center justify-center h-full text-center px-4">
+            <AlertTriangle className="w-16 h-16 mb-4 text-amber-500" />
+            <p className="text-xl font-medium text-slate-100">{describeLoadError(ordersError).title}</p>
+            <p className="text-sm text-slate-400 mt-1 max-w-md">{describeLoadError(ordersError).hint}</p>
+          </div>
+        ) : visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-slate-400">
             <CheckCircle className="w-16 h-16 mb-4 text-green-600" />
             <p className="text-xl font-medium">All clear!</p>

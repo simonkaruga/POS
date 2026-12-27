@@ -53,7 +53,7 @@ export async function registerBiometric(
       challenge,
       rp: {
         id: opts.rpId ?? window.location.hostname,
-        name: opts.rpName ?? 'Faida POS',
+        name: opts.rpName ?? 'Avi POS',
       },
       user: {
         id: userIdBytes,

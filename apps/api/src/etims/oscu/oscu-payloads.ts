@@ -5,6 +5,7 @@
 import {
   OscuTaxType, OscuLineAmounts, lineAmounts, invoiceTotals, kes, kraDate, kraDateTime,
   RECEIPT_CREDIT_NOTE, RECEIPT_SALE, SALES_TYPE_NORMAL, STATUS_APPROVED, REG_MANUAL, StockIoType, roundCents,
+  REG_AUTOMATIC, PURCHASE_RECEIPT, PURCHASE_CREDIT_NOTE, OSCU_TAX_TYPES,
 } from './oscu-codes';
 
 /** Who registers or changes data at KRA (regrId/regrNm, modrId/modrNm): the app, or the signed-in user. */
@@ -22,7 +23,7 @@ const qty2 = (q: number): number => Math.round(q * 100) / 100;
 
 function operatorFields(op: OscuOperator, registrant = true) {
   const id = cut(op.id, 20) ?? 'system';
-  const name = cut(op.name, 60) ?? 'Faida POS';
+  const name = cut(op.name, 60) ?? 'Avi POS';
   return registrant ? { regrId: id, regrNm: name, modrId: id, modrNm: name } : { modrId: id, modrNm: name };
 }
 
@@ -273,4 +274,143 @@ export function buildStockIoPayload(s: OscuStockIoInput): Record<string, unknown
 
 export function buildStockMasterPayload(itemCd: string, remainingQty: number, operator: OscuOperator): Record<string, unknown> {
   return { itemCd: cut(itemCd, 20), rsdQty: qty2(Math.max(0, remainingQty)), ...operatorFields(operator) };
+}
+
+// ─── Purchases: a supplier's invoice filed against our PIN (/selectTrnsPurchaseSalesList, /insertTrnsPurchase) ────
+
+/** A number from KRA's JSON, which may arrive as a string. */
+const num = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/,/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+/** KRA amount in shillings (NUMBER 18,2) to cents. */
+export const toCents = (v: unknown): number => roundCents(num(v) * 100);
+
+/** One saleList record from /selectTrnsPurchaseSalesList, read into the fields Avi keeps. */
+export interface SupplierInvoice {
+  spplrTin: string;
+  spplrNm: string;
+  spplrBhfId: string;
+  spplrInvcNo: number;
+  rcptTyCd: string;
+  pmtTyCd: string | null;
+  salesDt: string;
+  cfmDt: string | null;
+  totItemCnt: number;
+  totTaxblAmtCents: number;
+  totTaxAmtCents: number;
+  totAmtCents: number;
+}
+
+export function readSupplierInvoice(r: any): SupplierInvoice | null {
+  const spplrTin = String(r?.spplrTin ?? '').trim().toUpperCase();
+  const spplrInvcNo = Math.trunc(num(r?.spplrInvcNo));
+  if (!spplrTin || spplrInvcNo < 1) return null;
+  const items = Array.isArray(r?.itemList) ? r.itemList : [];
+  return {
+    spplrTin,
+    spplrNm: String(r?.spplrNm ?? '').trim() || spplrTin,
+    spplrBhfId: String(r?.spplrBhfId ?? '00').trim().padStart(2, '0') || '00',
+    spplrInvcNo,
+    rcptTyCd: String(r?.rcptTyCd ?? 'S').trim().toUpperCase() || 'S',
+    pmtTyCd: r?.pmtTyCd != null && String(r.pmtTyCd).trim() ? String(r.pmtTyCd).trim() : null,
+    salesDt: String(r?.salesDt ?? '').replace(/\D/g, '').slice(0, 8),
+    cfmDt: r?.cfmDt != null ? String(r.cfmDt) : null,
+    totItemCnt: Math.trunc(num(r?.totItemCnt)) || items.length,
+    totTaxblAmtCents: toCents(r?.totTaxblAmt),
+    totTaxAmtCents: toCents(r?.totTaxAmt),
+    totAmtCents: toCents(r?.totAmt),
+  };
+}
+
+export interface OscuPurchaseInput {
+  /** Our own purchase number for KRA: 1, 2, 3... per branch. */
+  invcNo: number;
+  /** The supplier's saleList record as KRA sent it (header and itemList). */
+  supplierInvoice: any;
+  confirmedAt: Date;
+  /** Our items matched to the supplier's lines by itemSeq, when known: they become itemCd on the purchase. */
+  ownItemCodes?: Record<number, string>;
+  operator: OscuOperator;
+  remark?: string | null;
+}
+
+/**
+ * Confirm a supplier's eTIMS invoice as our purchase. Every amount is KRA's own figure from the supplier's record, so
+ * the purchase can never disagree with what the supplier filed. A supplier's sale (S) becomes a purchase (P); a
+ * supplier's credit note (R) becomes a credit note after purchase (R).
+ */
+export function buildPurchasePayload(p: OscuPurchaseInput): Record<string, unknown> {
+  if (!Number.isInteger(p.invcNo) || p.invcNo < 1) throw new Error('invcNo must be a whole number of 1 or more');
+  const r = p.supplierInvoice ?? {};
+  const head = readSupplierInvoice(r);
+  if (!head) throw new Error("The supplier's invoice has no supplier PIN or invoice number");
+  if (!/^\d{8}$/.test(head.salesDt)) throw new Error("The supplier's invoice has no sale date");
+  const items: any[] = Array.isArray(r.itemList) ? r.itemList : [];
+  if (!items.length) throw new Error("The supplier's invoice has no lines");
+  if (items.length > 999) throw new Error('A purchase allows at most 999 lines');
+
+  const perClass: Record<string, number> = {};
+  for (const t of OSCU_TAX_TYPES) {
+    perClass[`taxblAmt${t}`] = kes(toCents(r[`taxblAmt${t}`]));
+    perClass[`taxRt${t}`] = num(r[`taxRt${t}`]);
+    perClass[`taxAmt${t}`] = kes(toCents(r[`taxAmt${t}`]));
+  }
+
+  return {
+    invcNo: p.invcNo,
+    orgInvcNo: 0,
+    spplrTin: cut(head.spplrTin, 11),
+    spplrBhfId: cut(head.spplrBhfId, 2),
+    spplrNm: cut(head.spplrNm, 60),
+    spplrInvcNo: head.spplrInvcNo,
+    regTyCd: REG_AUTOMATIC,
+    pchsTyCd: SALES_TYPE_NORMAL,
+    rcptTyCd: head.rcptTyCd === RECEIPT_CREDIT_NOTE ? PURCHASE_CREDIT_NOTE : PURCHASE_RECEIPT,
+    pmtTyCd: head.pmtTyCd ?? '01',
+    pchsSttsCd: STATUS_APPROVED,
+    cfmDt: kraDateTime(p.confirmedAt),
+    pchsDt: head.salesDt,
+    wrhsDt: null,
+    cnclReqDt: null,
+    cnclDt: null,
+    rfdDt: null,
+    totItemCnt: items.length,
+    ...perClass,
+    totTaxblAmt: kes(head.totTaxblAmtCents),
+    totTaxAmt: kes(head.totTaxAmtCents),
+    totAmt: kes(head.totAmtCents),
+    remark: cut(p.remark, 400),
+    ...operatorFields(p.operator),
+    itemList: items.map((it, i) => {
+      const seq = Math.trunc(num(it.itemSeq)) || i + 1;
+      const q = qty2(num(it.qty));
+      if (q <= 0) throw new Error(`Line ${seq}: quantity must be more than zero`);
+      const cls = cut(String(it.itemClsCd ?? ''), 10);
+      if (!cls) throw new Error(`Line ${seq}: the supplier's line has no KRA item class`);
+      return {
+        itemSeq: seq,
+        itemCd: cut(p.ownItemCodes?.[seq] ?? null, 20),
+        itemClsCd: cls,
+        itemNm: cut(String(it.itemNm ?? ''), 200) ?? 'Item',
+        bcd: cut(it.bcd != null ? String(it.bcd) : null, 20),
+        spplrItemClsCd: cls,
+        spplrItemCd: cut(it.itemCd != null ? String(it.itemCd) : null, 20),
+        spplrItemNm: cut(String(it.itemNm ?? ''), 200),
+        pkgUnitCd: cut(it.pkgUnitCd != null ? String(it.pkgUnitCd) : null, 5),
+        pkg: qty2(num(it.pkg) || q),
+        qtyUnitCd: cut(String(it.qtyUnitCd ?? 'U'), 5) ?? 'U',
+        qty: q,
+        prc: kes(toCents(it.prc)),
+        splyAmt: kes(toCents(it.splyAmt)),
+        dcRt: num(it.dcRt),
+        dcAmt: kes(toCents(it.dcAmt)),
+        taxblAmt: kes(toCents(it.taxblAmt)),
+        taxTyCd: String(it.taxTyCd ?? 'B'),
+        taxAmt: kes(toCents(it.taxAmt)),
+        totAmt: kes(toCents(it.totAmt)),
+        itemExprDt: null,
+      };
+    }),
+  };
 }

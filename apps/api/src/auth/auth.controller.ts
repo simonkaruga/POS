@@ -9,6 +9,7 @@ import type { Request } from 'express';
 import type { AuthUser } from './auth.service';
 import { frontendUrl } from '../common/app-urls';
 import { DeviceLoginService } from './device-login.service';
+import { allowedGoogleClientIds, verifyGoogleAccessToken } from './google-token';
 
 interface LoginDto {
   email: string;
@@ -29,6 +30,8 @@ interface RegisterDto {
   password: string;
   businessName: string;
   affiliateCode?: string;
+  /** What kind of business it is: one of BUSINESS_KINDS (DUKA, PHARMACY, HOTEL...). */
+  businessKind?: string;
 }
 
 @SkipSubscriptionCheck()
@@ -168,28 +171,14 @@ export class AuthController {
   /**
    * Frontend-initiated Google OAuth (used by @react-oauth/google).
    * Receives the Google access token from the browser, verifies it with Google,
-   * and returns a Faida JWT.
+   * and returns a Avi JWT.
    */
   @Public()
   @SkipThrottle()
   @Post('google/token')
   async googleToken(@Body() body: { accessToken: string }) {
-    const res = await fetch(
-      `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${body.accessToken}`,
-    );
-    if (!res.ok) throw new UnauthorizedException('Invalid Google access token');
-    const profile = await res.json() as {
-      sub: string;
-      email?: string;
-      name?: string;
-      picture?: string;
-    };
-    return this.authService.loginWithGoogle({
-      googleId: profile.sub,
-      email: profile.email ?? null,
-      name: profile.name ?? 'Google User',
-      avatarUrl: profile.picture ?? null,
-    });
+    const profile = await verifyGoogleAccessToken(body?.accessToken, allowedGoogleClientIds());
+    return this.authService.loginWithGoogle(profile);
   }
 
   /**
@@ -245,24 +234,13 @@ export class AuthController {
   @Public()
   @SkipThrottle()
   @Post('google/register')
-  async googleRegister(@Body() body: { accessToken: string; businessName: string }) {
+  async googleRegister(@Body() body: { accessToken: string; businessName: string; businessKind?: string }) {
     if (!body.businessName?.trim()) throw new UnauthorizedException('Business name is required');
-    const res = await fetch(
-      `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${body.accessToken}`,
-    );
-    if (!res.ok) throw new UnauthorizedException('Invalid Google access token');
-    const profile = await res.json() as {
-      sub: string;
-      email?: string;
-      name?: string;
-      picture?: string;
-    };
+    const profile = await verifyGoogleAccessToken(body.accessToken, allowedGoogleClientIds());
     return this.authService.registerWithGoogle({
-      googleId: profile.sub,
-      email: profile.email ?? null,
-      name: profile.name ?? 'Google User',
-      avatarUrl: profile.picture ?? null,
+      ...profile,
       businessName: body.businessName.trim(),
+      businessKind: body.businessKind,
     });
   }
 

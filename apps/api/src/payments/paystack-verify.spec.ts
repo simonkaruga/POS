@@ -15,7 +15,7 @@ function makeController(business: Record<string, unknown> | null = { paystackPub
     business: { findUnique: jest.fn().mockResolvedValue(business) },
     customer: { findUnique: jest.fn().mockResolvedValue(null) },
   };
-  return new PaymentsController({} as any, {} as any, prisma);
+  return new PaymentsController({} as any, {} as any, prisma, {} as any);
 }
 
 const REF = 'POS-123';
@@ -84,6 +84,6 @@ describe('PaymentsController.paystackConfig', () => {
     // The old value was customer@pos.local — one fake address, invalid TLD,
     // shared by every card sale.
     expect(res.payerEmail).not.toContain('pos.local');
-    expect(res.payerEmail).toBe('pos-abc@faidapos.co.ke');
+    expect(res.payerEmail).toBe('pos-abc@avipos.co.ke');
   });
 });

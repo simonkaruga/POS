@@ -20,11 +20,11 @@ describe('design tokens', () => {
     expect(() => execFileSync('node', ['design/build-tokens.mjs', '--check'], { cwd: root, stdio: 'pipe' })).not.toThrow();
   });
 
-  it('the brand is Faida Blue and Navy with Faida Orange, on the Cloud page', () => {
-    expect(tokens.brand['600'].toUpperCase()).toBe('#1F6BFF');
-    expect(tokens.navy.DEFAULT.toUpperCase()).toBe('#0A2A55');
-    expect(tokens.accent.DEFAULT.toUpperCase()).toBe('#F26A0C');
-    expect(tokens.neutral['100'].toUpperCase()).toBe('#F3F6FC');
+  it('the brand is Roman red and wine with burnished gold, on warm paper', () => {
+    expect(tokens.brand['600'].toUpperCase()).toBe('#A3332B');
+    expect(tokens.navy.DEFAULT.toUpperCase()).toBe('#3D1113');
+    expect(tokens.accent.DEFAULT.toUpperCase()).toBe('#C99A3B');
+    expect(tokens.neutral['100'].toUpperCase()).toBe('#FBF6EF');
   });
 
   const AA = 4.5;
@@ -33,7 +33,7 @@ describe('design tokens', () => {
       ['white on the primary button', '#FFFFFF', tokens.brand['600']],
       ['white on the primary button hover', '#FFFFFF', tokens.brand['700']],
       ['primary text on a white card', tokens.brand['600'], '#FFFFFF'],
-      ['primary text (text-blue-600 renders brandText) on the Cloud page', tokens.brandText.light, tokens.neutral['100']],
+      ['primary text (text-blue-600 renders brandText) on the paper page', tokens.brandText.light, tokens.neutral['100']],
       ['body text (gray-900) on the page', tokens.neutral['900'], tokens.neutral['100']],
       ['secondary text (gray-600) on the page', tokens.neutral['600'], tokens.neutral['100']],
       ['muted text (gray-500) on a white card', tokens.neutral['500'], '#FFFFFF'],
@@ -54,11 +54,11 @@ describe('design tokens', () => {
       ['dark: primary text on the dark card', tokens.brand['400'], tokens.darkSurface.white],
       ['brand text (text-blue-600) on the lightest brand tint', tokens.brandText.light, tokens.brand['50']],
       ['dark: brand text on the dark card', tokens.brandText.dark, tokens.darkSurface.white],
-      ['white on Faida Navy (top bars, dark panels)', '#FFFFFF', tokens.navy.DEFAULT],
-      ['navy text on the Cloud page', tokens.navy.DEFAULT, tokens.neutral['100']],
-      ['orange accent text on white', tokens.accent.text, '#FFFFFF'],
-      ['orange accent text on its soft tint', tokens.accent.text, tokens.accent.soft],
-      ['dark: orange accent on the dark card', tokens.accent.dark, tokens.darkSurface.white],
+      ['white on wine (top bars, dark panels)', '#FFFFFF', tokens.navy.DEFAULT],
+      ['wine text on the paper page', tokens.navy.DEFAULT, tokens.neutral['100']],
+      ['gold accent text on white', tokens.accent.text, '#FFFFFF'],
+      ['gold accent text on its soft tint', tokens.accent.text, tokens.accent.soft],
+      ['dark: gold accent on the dark card', tokens.accent.dark, tokens.darkSurface.white],
     ];
     it.each(cases)('%s', (_name, fg, bg) => {
       expect(contrast(fg, bg)).toBeGreaterThanOrEqual(AA);

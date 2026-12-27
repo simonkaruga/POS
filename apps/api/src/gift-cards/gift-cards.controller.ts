@@ -1,6 +1,8 @@
 import { Feature } from '@pos/shared';
 import { RequiresFeature } from '../auth/subscription.guard';
-import { Controller, Post, Get, Body, Param, Query } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuthUser } from '../auth/auth.service';
 import { GiftCardsService } from './gift-cards.service';
 
 @RequiresFeature(Feature.GIFT_CARDS)
@@ -8,13 +10,15 @@ import { GiftCardsService } from './gift-cards.service';
 export class GiftCardsController {
   constructor(private giftCardsService: GiftCardsService) {}
 
+  /** Sell a card: the money taken is recorded on the till that took it. */
   @Post()
-  async createGiftCard(@Body() data: {
-    businessId: string;
-    initialValueCents: number;
-    purchasedBy?: string;
-  }) {
-    return this.giftCardsService.createGiftCard(data);
+  async createGiftCard(
+    @Body() data: { storeId: string; initialValueCents: number; purchasedBy?: string; payment: { method: string; reference?: string } },
+    @Req() req: Request & { user: AuthUser },
+  ) {
+    return this.giftCardsService.createGiftCard({
+      businessId: req.user.businessId, storeId: data?.storeId, amountCents: data?.initialValueCents, payment: data?.payment, purchasedBy: data?.purchasedBy, actorId: req.user.id,
+    });
   }
 
   @Get(':code')
@@ -31,8 +35,14 @@ export class GiftCardsController {
   }
 
   @Post(':code/top-up')
-  async topUpGiftCard(@Param('code') code: string, @Body('amountCents') amountCents: number) {
-    return this.giftCardsService.topUpGiftCard(code, amountCents);
+  async topUpGiftCard(
+    @Param('code') code: string,
+    @Body() data: { storeId: string; amountCents: number; payment: { method: string; reference?: string } },
+    @Req() req: Request & { user: AuthUser },
+  ) {
+    return this.giftCardsService.topUpGiftCard(code, {
+      businessId: req.user.businessId, storeId: data?.storeId, amountCents: data?.amountCents, payment: data?.payment, actorId: req.user.id,
+    });
   }
 
   @Get()

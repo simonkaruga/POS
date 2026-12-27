@@ -2,7 +2,7 @@
   "name": "@pos/local-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Runs Faida's own PostgreSQL and API on one computer (the offline desktop edition): setup, start/stop, backups, restore",
+  "description": "Runs Avi's own PostgreSQL and API on one computer (the offline desktop edition): setup, start/stop, backups, restore",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": { "faida-server": "dist/cli.js" },

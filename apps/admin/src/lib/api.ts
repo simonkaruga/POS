@@ -22,7 +22,7 @@ export function getAdminToken(): string {
 }
 
 export function getAdminEmail(): string {
-  return sessionStorage.getItem('admin-email') ?? 'admin@faidapos.co.ke';
+  return sessionStorage.getItem('admin-email') ?? 'admin@avipos.co.ke';
 }
 
 export function clearAdminToken() {

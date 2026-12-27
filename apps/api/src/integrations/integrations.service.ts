@@ -294,7 +294,7 @@ export class IntegrationsService {
 
     const xeroInvoice = {
       Type: 'ACCREC',
-      InvoiceNumber: sale.receiptNumber ?? `FAIDA-${sale.id.slice(0, 8)}`,
+      InvoiceNumber: sale.receiptNumber ?? `AVI-${sale.id.slice(0, 8)}`,
       Status: 'AUTHORISED',
       Date: sale.createdAt.toISOString().split('T')[0],
       DueDate: sale.createdAt.toISOString().split('T')[0],
@@ -355,7 +355,7 @@ export class IntegrationsService {
 
     const xeroInvoice = {
       Type: 'ACCREC',
-      InvoiceNumber: sale.receiptNumber ?? `FAIDA-${sale.id.slice(0, 8)}`,
+      InvoiceNumber: sale.receiptNumber ?? `AVI-${sale.id.slice(0, 8)}`,
       Status: 'AUTHORISED',
       Date: sale.createdAt.toISOString().split('T')[0],
       DueDate: sale.createdAt.toISOString().split('T')[0],
@@ -490,7 +490,7 @@ export class IntegrationsService {
         price: (item.unitPriceCents / 100).toFixed(2),
       })),
       financial_status: 'paid',
-      note: `Faida Receipt: ${sale.receiptNumber ?? sale.id}`,
+      note: `Avi Receipt: ${sale.receiptNumber ?? sale.id}`,
       tags: 'faida-pos',
     };
 
@@ -533,7 +533,7 @@ export class IntegrationsService {
         price: (item.unitPriceCents / 100).toFixed(2),
       })),
       financial_status: 'paid',
-      note: `Faida Receipt: ${sale.receiptNumber ?? sale.id}`,
+      note: `Avi Receipt: ${sale.receiptNumber ?? sale.id}`,
       tags: 'faida-pos',
     };
 
@@ -582,9 +582,9 @@ export class IntegrationsService {
         total: (item.totalCents / 100).toFixed(2),
       })),
       payment_method: 'faida_pos',
-      payment_method_title: 'Faida POS',
+      payment_method_title: 'Avi POS',
       total: (sale.totalCents / 100).toFixed(2),
-      customer_note: `Faida Receipt: ${sale.receiptNumber ?? sale.id}`,
+      customer_note: `Avi Receipt: ${sale.receiptNumber ?? sale.id}`,
     };
 
     const resp = await fetch(`${baseUrl}/orders`, {
@@ -632,9 +632,9 @@ export class IntegrationsService {
         total: (item.totalCents / 100).toFixed(2),
       })),
       payment_method: 'faida_pos',
-      payment_method_title: 'Faida POS',
+      payment_method_title: 'Avi POS',
       total: (sale.totalCents / 100).toFixed(2),
-      customer_note: `Faida Receipt: ${sale.receiptNumber ?? sale.id}`,
+      customer_note: `Avi Receipt: ${sale.receiptNumber ?? sale.id}`,
     };
 
     const resp = await fetch(`${baseUrl}/orders`, {
@@ -691,13 +691,13 @@ export class IntegrationsService {
   }
 
   private async handleWooCommerceOrder(payload: Record<string, unknown>) {
-    // Future: map WooCommerce order fields to a Faida Sale record
+    // Future: map WooCommerce order fields to a Avi Sale record
     this.logger.log(`Received WooCommerce order webhook: order_id=${payload['id']}`);
     return { success: true, saleId: null, message: 'WooCommerce order received (mapping pending)' };
   }
 
   private async handleShopifyOrder(payload: Record<string, unknown>) {
-    // Future: map Shopify order fields to a Faida Sale record
+    // Future: map Shopify order fields to a Avi Sale record
     this.logger.log(`Received Shopify order webhook: order_id=${payload['id']}`);
     return { success: true, saleId: null, message: 'Shopify order received (mapping pending)' };
   }

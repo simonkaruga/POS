@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Faida Driver",
+    "name": "Avi Driver",
     "slug": "faida-driver",
     "version": "1.2.0",
     "orientation": "portrait",
@@ -9,12 +9,12 @@
     "userInterfaceStyle": "light",
     "androidStatusBar": {
       "barStyle": "dark-content",
-      "backgroundColor": "#F3F6FC"
+      "backgroundColor": "#FBF6EF"
     },
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#01275C"
+      "backgroundColor": "#3D1113"
     },
     "ios": {
       "supportsTablet": false,
@@ -31,7 +31,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#01275C"
+        "backgroundColor": "#A3332B"
       },
       "package": "co.ke.faida.driver",
       "permissions": [
@@ -52,7 +52,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow Faida Driver to use your location for delivery tracking."
+          "locationAlwaysAndWhenInUsePermission": "Allow Avi Driver to use your location for delivery tracking."
         }
       ],
       [

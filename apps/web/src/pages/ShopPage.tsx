@@ -1,15 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useOtpTimers } from '../hooks/useOtpTimers';
+import { buildOrderMessage, whatsappUrl } from '../lib/whatsapp';
+import { loadPaystack } from '../lib/paystack';
+import { CardLogos, MpesaLogo, PaymentLogos } from '../components/brand/PaymentLogos';
 import {
   ShoppingCart, Plus, Minus, Search, Loader2, CheckCircle2, X,
-  Smartphone, MapPin, Package, Clock, LogOut, ReceiptText, RefreshCw,
+  Smartphone, MapPin, Package, Clock, LogOut, ReceiptText, RefreshCw, MessageCircle,
 } from 'lucide-react';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 interface MenuItem { id: string; name: string; retailPriceCents: number; category?: string }
 interface Category { name: string; items: MenuItem[] }
-interface MenuResp { business: { name?: string } | null; categories: Category[] }
+interface MenuResp { business: { name?: string; whatsappNumber?: string | null } | null; categories: Category[] }
 interface CartEntry { item: MenuItem; qty: number }
 interface Address { id: string; label?: string | null; address: string; isDefault: boolean }
 interface OrderItem { name: string; quantity: number; unitPriceCents: number; totalCents: number; itemId?: string }
@@ -59,7 +62,16 @@ async function portalFetch<T>(path: string, opts?: RequestInit): Promise<T> {
     onSessionLost?.();
     throw new Error('Your session has expired. Please sign in again.');
   }
-  if (!res.ok) { throw new Error((await res.text()) || `HTTP ${res.status}`); }
+  if (!res.ok) {
+    // The API answers {"statusCode":400,"message":"..."}: show the customer the message, not the JSON.
+    const text = await res.text();
+    let message = text;
+    try {
+      const m = (JSON.parse(text) as { message?: string | string[] }).message;
+      if (m) message = Array.isArray(m) ? m.join('. ') : m;
+    } catch { /* not JSON: keep the text */ }
+    throw new Error(message || `HTTP ${res.status}`);
+  }
   if (res.status === 204) return undefined as T;
   return res.json();
 }
@@ -107,11 +119,14 @@ function LoginView({ businessId, bizName, onName, onLogin }: {
   const [error, setError] = useState('');
   const phone = normalizePhone(phoneInput);
   const timers = useOtpTimers();
+  const [shopWhatsApp, setShopWhatsApp] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`/api/v1/portal/menu?businessId=${businessId}`)
-      .then((r) => r.json()).then((m: MenuResp) => onName(m.business?.name ?? '')).catch(() => {});
+      .then((r) => r.json()).then((m: MenuResp) => { onName(m.business?.name ?? ''); setShopWhatsApp(m.business?.whatsappNumber ?? null); }).catch(() => {});
   }, [businessId, onName]);
+  // Some customers would rather just chat: the shop's own WhatsApp, with a first line written for them.
+  const chatUrl = whatsappUrl(shopWhatsApp, `Hello${bizName ? ` ${bizName}` : ''}, I would like to order:`);
 
   async function requestOtp() {
     if (phoneInput.replace(/[^0-9]/g, '').length < 9) { setError('Enter a valid phone number.'); return; }
@@ -192,6 +207,12 @@ function LoginView({ businessId, bizName, onName, onLogin }: {
               <button onClick={() => { setStep('phone'); setOtp(''); setError(''); timers.clear(); }} className="w-full text-xs text-gray-500 py-1">Change number</button>
             </>
           )}
+          {chatUrl && (
+            <a href={chatUrl} target="_blank" rel="noopener noreferrer"
+              className="mt-4 w-full border border-green-600 text-green-700 rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-green-50">
+              <MessageCircle className="w-4 h-4" /> Or order by chatting on WhatsApp
+            </a>
+          )}
         </div>
       </div>
     </div>
@@ -228,6 +249,9 @@ function Shop({ session, onLogout }: { session: Session; onLogout: () => void })
   const qtyOf = (id: string) => cart.find((x) => x.item.id === id)?.qty ?? 0;
   const cartCount = cart.reduce((s, x) => s + x.qty, 0);
   const cartTotal = cart.reduce((s, x) => s + x.item.retailPriceCents * x.qty, 0);
+  const shopName = menu?.business?.name ?? '';
+  const shopWhatsApp = menu?.business?.whatsappNumber ?? null;
+  const shopChatUrl = whatsappUrl(shopWhatsApp, `Hello${shopName ? ` ${shopName}` : ''}, this is ${session.customerName}.`);
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
@@ -238,7 +262,15 @@ function Shop({ session, onLogout }: { session: Session; onLogout: () => void })
             <h1 className="font-bold text-gray-900">{menu?.business?.name || 'Order Online'}</h1>
             <p className="text-xs text-gray-400">Hi {session.customerName}</p>
           </div>
-          <button onClick={onLogout} aria-label="Sign out" className="text-gray-400 hover:text-gray-700 flex items-center gap-1 text-sm"><LogOut className="w-4 h-4" /></button>
+          <div className="flex items-center gap-3">
+            {shopChatUrl && (
+              <a href={shopChatUrl} target="_blank" rel="noopener noreferrer" aria-label={`Chat with ${menu?.business?.name ?? 'the shop'} on WhatsApp`}
+                className="text-green-600 hover:text-green-700 flex items-center gap-1 text-sm font-medium">
+                <MessageCircle className="w-4 h-4" /><span className="hidden sm:inline">WhatsApp</span>
+              </a>
+            )}
+            <button onClick={onLogout} aria-label="Sign out" className="text-gray-400 hover:text-gray-700 flex items-center gap-1 text-sm"><LogOut className="w-4 h-4" /></button>
+          </div>
         </div>
         <div className="max-w-2xl mx-auto px-4 flex gap-2 pb-2">
           {(['menu', 'orders'] as const).map((t) => (
@@ -307,7 +339,7 @@ function Shop({ session, onLogout }: { session: Session; onLogout: () => void })
           onCheckout={() => { setShowCart(false); setCheckout(true); }} />
       )}
       {checkout && (
-        <CheckoutModal session={session} cart={cart} total={cartTotal}
+        <CheckoutModal session={session} cart={cart} total={cartTotal} shopName={shopName} shopWhatsApp={shopWhatsApp}
           onClose={() => setCheckout(false)} onDone={() => { setCart([]); setCheckout(false); setTab('orders'); }} />
       )}
     </div>
@@ -348,8 +380,8 @@ function CartDrawer({ cart, onClose, add, dec, total, onCheckout }: {
 }
 
 // ─── Checkout + payment ───────────────────────────────────────────────────────
-function CheckoutModal({ session, cart, total, onClose, onDone }: {
-  session: Session; cart: CartEntry[]; total: number; onClose: () => void; onDone: () => void;
+function CheckoutModal({ session, cart, total, shopName, shopWhatsApp, onClose, onDone }: {
+  session: Session; cart: CartEntry[]; total: number; shopName: string; shopWhatsApp: string | null; onClose: () => void; onDone: () => void;
 }) {
   const [orderType, setOrderType] = useState<'DELIVERY' | 'PICKUP'>('DELIVERY');
   const [address, setAddress] = useState('');
@@ -411,6 +443,48 @@ function CheckoutModal({ session, cart, total, onClose, onDone }: {
     } catch { setPay('failed'); }
   }
 
+  // Visa or Mastercard through Paystack's popup. The order is paid only when the server has checked with Paystack.
+  const [cardError, setCardError] = useState('');
+  async function payCard() {
+    if (!placed) return;
+    setPay('sending'); setCardError('');
+    try {
+      const init = await portalFetch<{ publicKey: string; email: string; amountCents: number; currency: string; reference: string }>(
+        '/portal/order/card', { method: 'POST', body: JSON.stringify({ reference: placed.orderNumber }) },
+      );
+      await loadPaystack();
+      const popup = window.PaystackPop.setup({
+        key: init.publicKey, email: init.email, amount: init.amountCents, currency: init.currency, ref: init.reference,
+        onSuccess: (txn) => {
+          setPay('waiting');
+          void portalFetch<{ paid: boolean; message?: string }>(`/portal/order/${placed.orderId}/confirm-card`, {
+            method: 'POST', body: JSON.stringify({ reference: txn.reference }),
+          }).then((r) => {
+            if (r.paid) { setPay('paid'); setTimeout(onDone, 1400); }
+            else { setPay('failed'); setCardError(r.message ?? 'The card payment was not confirmed.'); }
+          }).catch((e: Error) => { setPay('failed'); setCardError(e.message); });
+        },
+        onCancel: () => setPay('idle'),
+      });
+      popup.openIframe();
+    } catch (e) {
+      setPay('failed');
+      setCardError((e as Error).message || 'Card payment could not start.');
+    }
+  }
+
+  // The order, written out for the shop's WhatsApp: the customer taps send and the shop has it in the chat too.
+  const sendUrl = placed ? whatsappUrl(shopWhatsApp, buildOrderMessage({
+    businessName: shopName || 'there',
+    orderNumber: placed.orderNumber,
+    items: cart.map((c) => ({ name: c.item.name, quantity: c.qty, totalCents: c.item.retailPriceCents * c.qty })),
+    totalCents: total,
+    fulfillment: orderType,
+    address: orderType === 'DELIVERY' ? address.trim() : undefined,
+    customerName: session.customerName,
+    notes: notes.trim() || undefined,
+  })) : null;
+
   return (
     <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
@@ -425,10 +499,20 @@ function CheckoutModal({ session, cart, total, onClose, onDone }: {
               <>
                 <button onClick={payMpesa} disabled={pay === 'sending' || pay === 'waiting'}
                   className="w-full bg-green-600 text-white rounded-xl py-3 font-semibold flex items-center justify-center gap-2 disabled:opacity-60 mb-2">
-                  {pay === 'sending' || pay === 'waiting' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Smartphone className="w-4 h-4" />}
-                  {pay === 'waiting' ? 'Check your phone for the M-Pesa prompt…' : `Pay ${fmt(total)} with M-Pesa`}
+                  {pay === 'sending' || pay === 'waiting' ? <Loader2 className="w-4 h-4 animate-spin" /> : <MpesaLogo className="h-6 rounded" />}
+                  {pay === 'waiting' ? 'Waiting for the payment…' : `Pay ${fmt(total)} with M-Pesa`}
                 </button>
-                {pay === 'failed' && <p className="text-sm text-red-600 mb-2">Payment didn't go through. You can try again or pay later.</p>}
+                <button onClick={payCard} disabled={pay === 'sending' || pay === 'waiting'}
+                  className="w-full bg-white border-2 border-gray-200 text-gray-800 rounded-xl py-3 font-semibold flex items-center justify-center gap-2 disabled:opacity-60 mb-2 hover:border-gray-300">
+                  <CardLogos size="h-6" /> Pay with card
+                </button>
+                {pay === 'failed' && <p className="text-sm text-red-600 mb-2">{cardError || "Payment didn't go through. You can try again or pay later."}</p>}
+                {sendUrl && (
+                  <a href={sendUrl} target="_blank" rel="noopener noreferrer"
+                    className="w-full border border-green-600 text-green-700 rounded-xl py-2.5 font-semibold flex items-center justify-center gap-2 mb-2 hover:bg-green-50">
+                    <MessageCircle className="w-4 h-4" /> Send the order to {shopName || 'the shop'} on WhatsApp
+                  </a>
+                )}
                 <button onClick={onDone} className="w-full text-gray-500 text-sm py-2">Pay later / track order</button>
               </>
             )}
@@ -478,6 +562,9 @@ function CheckoutModal({ session, cart, total, onClose, onDone }: {
             <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Any special instructions"
               className="w-full border rounded-lg px-3 py-2 text-sm mt-1 focus:ring-2 focus:ring-indigo-500 outline-none" />
             <div className="flex justify-between font-bold my-4"><span>Total</span><span>{fmt(total)}</span></div>
+            <div className="flex items-center justify-center gap-2 -mt-2 mb-3 text-xs text-gray-500">
+              Pay with <PaymentLogos size="h-5" />
+            </div>
             <button onClick={place} disabled={placing}
               className="w-full bg-indigo-600 text-white rounded-xl py-3 font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
               {placing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Package className="w-4 h-4" />} Place order

@@ -9,7 +9,7 @@
  *   node_modules/               exactly the packages the API (and Prisma) need at run time, copied from the repo's own
  *                               install so they are the versions that were tested, native parts included
  *   prisma/                     schema.prisma and migrations/
- *   postgres/{bin,lib,share}    PostgreSQL, trimmed to what Faida uses
+ *   postgres/{bin,lib,share}    PostgreSQL, trimmed to what Avi uses
  *
  * Run it on the machine type you are building FOR (Windows for the Windows installer): the packages copied include native
  * parts (bcrypt, Prisma's engines) that exist only for the platform that ran `npm ci`.
@@ -297,7 +297,7 @@ async function addNode() {
   }
 }
 
-/** The six programs Faida runs, plus two for support. Everything else in bin/ (pgbench, pg_upgrade, ...) is dead weight. */
+/** The six programs Avi runs, plus two for support. Everything else in bin/ (pgbench, pg_upgrade, ...) is dead weight. */
 const PG_PROGRAMS = ['initdb', 'pg_ctl', 'postgres', 'pg_dump', 'pg_restore', 'psql', 'pg_isready', 'pg_controldata'];
 
 async function addPostgres() {

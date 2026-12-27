@@ -1,5 +1,5 @@
 /**
- * Runs Faida's API (the same NestJS server as the cloud) as a child process, watches it, and restarts it if it dies.
+ * Runs Avi's API (the same NestJS server as the cloud) as a child process, watches it, and restarts it if it dies.
  */
 import { ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
@@ -22,7 +22,7 @@ export interface ApiOptions {
   appVersion?: string;
   /** This computer's id, as the licence is bound to it. */
   machineId?: string;
-  /** Where licences are issued and renewed (the Faida cloud). */
+  /** Where licences are issued and renewed (the Avi cloud). */
   licenseServerUrl?: string;
   /** The PUBLIC key licences are checked against (PEM text). Without it nothing can be verified, so no paid plan is granted. */
   licensePublicKey?: string;

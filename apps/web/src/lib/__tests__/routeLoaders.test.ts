@@ -7,7 +7,7 @@ const app = fs.readFileSync(path.join(src, 'App.tsx'), 'utf8');
 const loaders = fs.readFileSync(path.join(src, 'lib/routeLoaders.ts'), 'utf8');
 
 const lazyPages = Object.fromEntries([...app.matchAll(/const (\w+) = lazy\(\(\) => import\('\.\/pages\/([A-Za-z0-9_]+)'\)\);/g)].map((m) => [m[1], m[2]]));
-const lazyRoutes = [...app.matchAll(/<Route path="(\/[a-z0-9-]*)" element=\{<(\w+) \/>\}/g)].filter((m) => lazyPages[m[2]]).map((m) => ({ route: m[1], page: lazyPages[m[2]] }));
+const lazyRoutes = [...app.matchAll(/<Route path="(\/[a-z0-9-]*)" element=\{(?:<Require\w+>)?<(\w+) \/>/g)].filter((m) => lazyPages[m[2]]).map((m) => ({ route: m[1], page: lazyPages[m[2]] }));
 const listed = Object.fromEntries([...loaders.matchAll(/'(\/[a-z0-9-]*)': \(\) => import\('\.\.\/pages\/([A-Za-z0-9_]+)'\)/g)].map((m) => [m[1], m[2]]));
 
 describe('routeLoaders matches App.tsx', () => {

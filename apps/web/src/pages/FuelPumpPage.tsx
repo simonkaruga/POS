@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { PageHeader, Tabs } from '../components/ui';
 import { useAuthStore } from '../stores/auth';
+import { useActiveStoreId } from '../lib/useActiveStoreId';
+import FuelPricesPanel from '../components/fuel/FuelPricesPanel';
 import { useDialog } from '../components/Dialog';
 import { formatKES } from '@pos/shared';
 import { toast } from 'sonner';
@@ -39,7 +41,8 @@ const PAYMENT_METHODS = ['CASH', 'MPESA', 'CARD', 'FLEET', 'CREDIT'];
 export default function FuelPumpPage() {
   const user = useAuthStore((s) => s.user);
   const businessId = user?.businessId ?? '';
-  const storeId = user?.storeId ?? '';
+  // Owners' logins carry no store: use the business's first store, so an owner can set up the forecourt too.
+  const storeId = useActiveStoreId();
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('pumps');
 
@@ -629,6 +632,7 @@ export default function FuelPumpPage() {
       {/* ── FUEL GRADES ── */}
       {tab === 'grades' && (
         <div className="space-y-4">
+          <FuelPricesPanel grades={grades} storeId={storeId} />
           <div className="bg-white border rounded-lg p-4 space-y-3">
             <h3 className="font-semibold text-sm">Add Fuel Grade</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

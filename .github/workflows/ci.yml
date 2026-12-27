@@ -128,13 +128,13 @@ jobs:
       matrix:
         include:
           - app: mobile-pos
-            name: Faida POS (Cashier)
+            name: Avi POS (Cashier)
           - app: mobile-customer
-            name: Faida Order (Customer)
+            name: Avi Order (Customer)
           - app: mobile-driver
-            name: Faida Driver
+            name: Avi Driver
           - app: mobile-agent
-            name: Faida Agent
+            name: Avi Agent
 
     steps:
       - uses: actions/checkout@v4

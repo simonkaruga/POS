@@ -29,7 +29,7 @@ export interface SignedInvoice {
   qrUrl: string | null;
 }
 
-const APP_OPERATOR: OscuOperator = { id: 'faida-pos', name: 'Faida POS' };
+const APP_OPERATOR: OscuOperator = { id: 'faida-pos', name: 'Avi POS' };
 /** Stock movements are reported a little after they happen, so a sale's own invoice always reaches KRA first. */
 const STOCK_DELAY_MS = 2 * 60_000;
 const STOCK_BATCH = 200;
@@ -260,7 +260,7 @@ export class EtimsOscuService {
       customerPhone: sale.customer?.phone ?? null,
       pmtTyCd: etimsPaymentType(sale.payments ?? [], sale.type === 'CREDIT'),
       lines: this.saleLines(items, business),
-      operator: { id: String(sale.cashierId ?? 'faida-pos').slice(0, 20), name: 'Faida POS' },
+      operator: { id: String(sale.cashierId ?? 'faida-pos').slice(0, 20), name: 'Avi POS' },
       receipt: { tradeName: creds.tradeNm ?? business.name, address: business.address ?? null, btmMsg: 'Asante! Karibu tena' },
     });
 

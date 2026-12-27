@@ -57,7 +57,7 @@ export const inDesktopApp = (): boolean => tauriInvoke() !== null;
 
 export async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const invoke = tauriInvoke();
-  if (!invoke) throw new Error('This is only available in the Faida desktop app.');
+  if (!invoke) throw new Error('This is only available in the Avi desktop app.');
   try {
     return await invoke<T>(cmd, args);
   } catch (e) {

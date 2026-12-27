@@ -94,7 +94,7 @@ const PLACES: Array<Card & { value: Place }> = [
   },
   {
     value: 'CLOUD',
-    label: 'Faida Cloud (online)',
+    label: 'Avi Cloud (online)',
     icon: Cloud,
     desc: 'Your data is kept online and is reachable from anywhere.',
     details: [
@@ -494,7 +494,7 @@ export default function DesktopSetupPage() {
                 <ShoppingCart className="w-10 h-10 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Faida POS</h1>
+                <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Avi POS</h1>
                 <p className="text-gray-500 mt-1 text-sm">Enterprise Point of Sale · Desktop Edition</p>
                 <div className="mt-3 inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-1.5 rounded-full">
                   <Shield className="w-3.5 h-3.5" /> First-time installation wizard
@@ -541,7 +541,7 @@ export default function DesktopSetupPage() {
               </div>
 
               <div className="bg-gray-50 rounded-xl p-4 space-y-2 text-sm text-gray-600">
-                <p>When you have bought a plan, open <strong>Licence</strong> in the menu and enter your key. Faida ties it to this computer and checks it with our server once; after that it renews itself whenever the computer is online.</p>
+                <p>When you have bought a plan, open <strong>Licence</strong> in the menu and enter your key. Avi ties it to this computer and checks it with our server once; after that it renews itself whenever the computer is online.</p>
                 <p>Without the internet it keeps working. If it cannot reach us for a long time you get a warning first, and your data stays safe whatever happens.</p>
               </div>
 
@@ -940,19 +940,19 @@ export default function DesktopSetupPage() {
                   }
                 </div>
                 <h2 className="text-xl font-bold text-gray-900">
-                  {topology === 'CLOUD' ? 'Connect to Faida Cloud' : 'Connect to LAN Server'}
+                  {topology === 'CLOUD' ? 'Connect to Avi Cloud' : 'Connect to LAN Server'}
                 </h2>
                 <p className="text-gray-500 text-sm mt-1">
                   {topology === 'CLOUD'
                     ? 'Your data is stored securely in the cloud.'
-                    : 'Find the Faida Server on your network or enter its IP manually.'}
+                    : 'Find the Avi Server on your network or enter its IP manually.'}
                 </p>
               </div>
 
               {topology === 'CLOUD' && (
                 <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
                   <div className="flex items-center gap-2 text-sky-700 font-semibold text-sm mb-1">
-                    <Shield className="w-4 h-4" /> Faida Cloud
+                    <Shield className="w-4 h-4" /> Avi Cloud
                   </div>
                   <div className="font-mono text-sm text-sky-800 bg-white border border-sky-200 rounded-lg px-3 py-2">{cloudUrl}</div>
                   <p className="text-xs text-sky-600 mt-1">Official cloud server — your data is isolated and encrypted.</p>
@@ -968,7 +968,7 @@ export default function DesktopSetupPage() {
                   >
                     {scanning
                       ? <><Loader2 className="w-4 h-4 animate-spin" /> Scanning…</>
-                      : <><RefreshCw className="w-4 h-4" /> Scan for Faida Servers</>
+                      : <><RefreshCw className="w-4 h-4" /> Scan for Avi Servers</>
                     }
                   </button>
 
@@ -1154,7 +1154,7 @@ export default function DesktopSetupPage() {
               >
                 {saving
                   ? <><Loader2 className="w-5 h-5 animate-spin" /> {launchNote ? `${launchNote}…` : 'Launching…'}</>
-                  : <><ArrowRight className="w-5 h-5" /> {wantsOwner ? 'Create my account and launch' : 'Launch Faida POS'}</>
+                  : <><ArrowRight className="w-5 h-5" /> {wantsOwner ? 'Create my account and launch' : 'Launch Avi POS'}</>
                 }
               </button>
 

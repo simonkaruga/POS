@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   CheckCircle, ChevronRight, ChevronLeft, Store, Shield,
   ShoppingCart, ArrowRight, Zap, Package, Users, BarChart3, Sparkles,
-  UtensilsCrossed, Pill, Scissors, Fuel, ShoppingBag, Coffee,
+  UtensilsCrossed, Pill, Scissors, Fuel, ShoppingBag, Coffee, Wine, Monitor,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/auth';
@@ -20,7 +20,7 @@ const PLAN_INFO: Record<string, { label: string; color: string; desc: string }> 
 
 // ─── Types ────────────────────────────────────────────────────
 
-type PosMode = 'RETAIL' | 'HOSPITALITY' | 'FAST_FOOD' | 'SALON' | 'CLINIC' | 'SUPERMARKET' | 'FUEL_PUMP';
+type PosMode = 'RETAIL' | 'HOSPITALITY' | 'FAST_FOOD' | 'BAR_TAB' | 'SALON' | 'CLINIC' | 'SUPERMARKET' | 'FUEL_PUMP' | 'CYBERCAFE';
 type TaxType = 'VAT' | 'TOT';
 type TaxChoice = TaxType | 'NONE';
 
@@ -77,6 +77,8 @@ const POS_MODES: Array<{ value: PosMode; label: string; desc: string; icon: Reac
   { value: 'FAST_FOOD',   label: 'Fast Food / Counter', desc: 'Counter service, pay-first, quick KOT',      icon: Coffee,           modules: ['Counter POS', 'Kitchen Display', 'Kiosk mode', 'Quick KOT'] },
   { value: 'SALON',       label: 'Salon / Spa',      desc: 'Appointments, services, staff commissions',     icon: Scissors,         modules: ['Appointments', 'Service items', 'Staff commissions', 'Loyalty'] },
   { value: 'CLINIC',      label: 'Clinic / Pharmacy', desc: 'Prescriptions, insurance, controlled drugs',   icon: Pill,             modules: ['Prescriptions queue', 'Drug catalogue', 'Insurance claims', 'Controlled substances log'] },
+  { value: 'BAR_TAB',     label: 'Bar / Club',       desc: 'Bar tabs and quick orders',                    icon: Wine,             modules: ['Bar tabs', 'Quick KOT', 'Bar display'] },
+  { value: 'CYBERCAFE',   label: 'Cyber Café',       desc: 'Timed stations, printing, services',           icon: Monitor,          modules: ['Station timers', 'Printing & services', 'Pay per session or credit'] },
   { value: 'FUEL_PUMP',   label: 'Fuel Station',     desc: 'Pump control, tanks, fleet accounts',           icon: Fuel,             modules: ['Pump control', 'Tank dip management', 'Fleet accounts', 'Shift meter readings'] },
 ];
 
@@ -173,11 +175,11 @@ export default function SetupWizardPage() {
                 <ShoppingCart className="w-10 h-10 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">Welcome to Faida POS</h1>
+                <h1 className="text-3xl font-bold text-gray-900">Welcome to Avi POS</h1>
                 {planInfo ? (
                   <div className={`inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-full text-white text-sm font-semibold ${planInfo.color}`}>
                     <Sparkles className="w-4 h-4" />
-                    {planInfo.label} Plan — 30-day free trial · {planInfo.desc}
+                    {planInfo.label} Plan — 14-day free trial · {planInfo.desc}
                   </div>
                 ) : (
                   <p className="text-gray-500 mt-2">

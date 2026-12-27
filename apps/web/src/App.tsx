@@ -9,8 +9,10 @@ import Layout from './components/Layout';
 import PrintBridge from './components/PrintBridge';
 import { DialogProvider } from './components/Dialog';
 import LocalServerGate from './components/LocalServerGate';
+import { markDeviceUsed } from './lib/landingGate';
 
 // Lazy load all pages for code-splitting
+import RequireRestaurant from './components/RequireRestaurant';
 const POSPage = lazy(() => import('./pages/POSRouterPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const InventoryPage = lazy(() => import('./pages/InventoryPage'));
@@ -18,6 +20,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const CustomersPage = lazy(() => import('./pages/CustomersPage'));
 const ExpensesPage = lazy(() => import('./pages/ExpensesPage'));
 const SuppliersPage = lazy(() => import('./pages/SuppliersPage'));
+const SupplierInvoicesPage = lazy(() => import('./pages/SupplierInvoicesPage'));
 const HRPage = lazy(() => import('./pages/HRPage'));
 const CashDrawerPage = lazy(() => import('./pages/CashDrawerPage'));
 const HospitalityPage = lazy(() => import('./pages/HospitalityPage'));
@@ -214,6 +217,11 @@ export default function App() {
     if (isAuthenticated) void refreshUser();
   }, [isAuthenticated, refreshUser]);
 
+  // Once anyone signs in here, this device opens on sign-in from then on, never on the public landing page.
+  useEffect(() => {
+    if (isAuthenticated) markDeviceUsed();
+  }, [isAuthenticated]);
+
   // Wait until Tauri env is detected AND (if Tauri) setup config is verified
   if (!ready || (isTauri && !tauriSetupVerified)) {
     return <div className="min-h-screen bg-slate-900" />;
@@ -332,7 +340,7 @@ export default function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/pos" element={<POSPage />} />
               <Route path="/supermart" element={<SupermarketPOSPage />} />
-              <Route path="/hospitality" element={<HospitalityPage />} />
+              <Route path="/hospitality" element={<RequireRestaurant><HospitalityPage /></RequireRestaurant>} />
               <Route path="/layaway" element={<LayawayPage />} />
               <Route path="/proforma" element={<ProformaPage />} />
               <Route path="/inventory" element={<InventoryPage />} />
@@ -341,6 +349,7 @@ export default function App() {
               <Route path="/recipe" element={<RecipeManagementPage />} />
               <Route path="/bundle" element={<BundleManagementPage />} />
               <Route path="/suppliers" element={<SuppliersPage />} />
+              <Route path="/supplier-invoices" element={<SupplierInvoicesPage />} />
               <Route path="/cash-drawer" element={<CashDrawerPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/reports" element={<ReportsPage />} />
@@ -348,7 +357,7 @@ export default function App() {
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/hr" element={<HRPage />} />
               <Route path="/payroll" element={<PayrollPage />} />
-              <Route path="/kds" element={<KDSPage />} />
+              <Route path="/kds" element={<RequireRestaurant><KDSPage /></RequireRestaurant>} />
               <Route path="/promotions" element={<PromotionsPage />} />
               <Route path="/gift-cards" element={<GiftCardsPage />} />
               <Route path="/transfers" element={<TransfersPage />} />
@@ -370,7 +379,7 @@ export default function App() {
               <Route path="/damaged-goods" element={<DamagedGoodsPage />} />
               <Route path="/stocktake" element={<StocktakePage />} />
               <Route path="/rfq" element={<RFQPage />} />
-              <Route path="/waitlist" element={<WaitlistPage />} />
+              <Route path="/waitlist" element={<RequireRestaurant><WaitlistPage /></RequireRestaurant>} />
               <Route path="/channel-manager" element={<ChannelManagerPage />} />
               <Route path="/cheques" element={<ChequesPage />} />
               <Route path="/ledger" element={<LedgerPage />} />

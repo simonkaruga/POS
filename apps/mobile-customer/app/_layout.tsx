@@ -28,7 +28,7 @@ const BORDER  = '#E2E8F0';
 const ERROR   = '#EF4444';
 
 /** First-launch setup wizard for the customer app.
- *  1. Server URL — which Faida API to connect to
+ *  1. Server URL — which Avi API to connect to
  *  2. Business Code — which business / restaurant's menu to show
  *  After that, the normal tab layout takes over. */
 function SetupWizard({ onDone }: { onDone: () => void }) {
@@ -134,12 +134,12 @@ function SetupWizard({ onDone }: { onDone: () => void }) {
           <ScrollView contentContainerStyle={ss.centered} keyboardShouldPersistTaps="handled">
             <View style={ss.logoWrap}>
               <View style={ss.logoCircle}><Ionicons name="server" size={34} color="#FFF" /></View>
-              <Text style={ss.appName}>Faida Order</Text>
+              <Text style={ss.appName}>Avi Order</Text>
               <Text style={ss.appSub}>Server Setup</Text>
             </View>
             <View style={ss.card}>
               <Text style={ss.cardTitle}>API Server URL</Text>
-              <Text style={ss.cardSub}>Enter the Faida API URL for your business.{'\n'}Cloud users: leave as default.</Text>
+              <Text style={ss.cardSub}>Enter the Avi API URL for your business.{'\n'}Cloud users: leave as default.</Text>
               {urlError ? <Text style={ss.error}>{urlError}</Text> : null}
               <TextInput
                 style={ss.input}
@@ -173,7 +173,7 @@ function SetupWizard({ onDone }: { onDone: () => void }) {
         <ScrollView contentContainerStyle={ss.centered} keyboardShouldPersistTaps="handled">
           <View style={ss.logoWrap}>
             <View style={ss.logoCircle}><Ionicons name="storefront" size={34} color="#FFF" /></View>
-            <Text style={ss.appName}>Faida Order</Text>
+            <Text style={ss.appName}>Avi Order</Text>
             <Text style={ss.appSub}>Enter your business code</Text>
           </View>
           <View style={ss.card}>

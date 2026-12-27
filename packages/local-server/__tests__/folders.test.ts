@@ -32,7 +32,7 @@ describe('folder checks on a real disk', () => {
     expect((r.dataDir as { reason: string }).reason).toMatch(/already contains files/i);
   });
 
-  it('accepts a folder that is already a Faida database (reinstall, new computer from a disk copy)', () => {
+  it('accepts a folder that is already a Avi database (reinstall, new computer from a disk copy)', () => {
     const root = tmp();
     const data = path.join(root, 'pgdata');
     fs.mkdirSync(data);

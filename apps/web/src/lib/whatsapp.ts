@@ -89,3 +89,94 @@ export function buildReceiptMessage(r: ReceiptMessageInput): string {
 
   return lines.join('\n');
 }
+
+// ─── Ordering on WhatsApp ────────────────────────────────────────────────────
+//
+// Most Kenyan shops already take orders on WhatsApp chats. These messages join that up with the online shop: the
+// customer sends the shop their order (with its number, so it can be found on the Online Orders screen), the shop
+// replies from there as the order moves, and the owner can post the shop's link to their status or groups.
+
+export interface OrderMessageInput {
+  businessName: string;
+  orderNumber: string;
+  items: Array<{ name: string; quantity: number; totalCents: number }>;
+  totalCents: number;
+  fulfillment: 'DELIVERY' | 'PICKUP';
+  address?: string;
+  customerName?: string;
+  notes?: string;
+}
+
+/** The customer to the shop: "here is my order". */
+export function buildOrderMessage(o: OrderMessageInput): string {
+  const lines = [`Hello ${o.businessName}, I have placed order *${o.orderNumber}*:`, ''];
+  const shown = o.items.slice(0, 15);
+  for (const i of shown) lines.push(`${i.quantity} × ${i.name} — ${money(i.totalCents)}`);
+  if (o.items.length > shown.length) lines.push(`…and ${o.items.length - shown.length} more item(s)`);
+  lines.push('', `*Total: ${money(o.totalCents)}*`);
+  lines.push(o.fulfillment === 'PICKUP' ? 'I will pick it up.' : `Deliver to: ${o.address ?? ''}`.trim());
+  if (o.notes) lines.push(`Note: ${o.notes}`);
+  if (o.customerName) lines.push('', `— ${o.customerName}`);
+  return lines.join('\n');
+}
+
+export type OrderStage = 'PENDING' | 'CONFIRMED' | 'READY' | 'ASSIGNED' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED' | 'REJECTED';
+
+/** The shop to the customer, worded for where the order is now. */
+export function buildOrderUpdateMessage(o: {
+  businessName: string;
+  orderNumber: string;
+  status: string;
+  fulfillment: 'DELIVERY' | 'PICKUP';
+  customerName?: string;
+  totalCents: number;
+  etaMinutes?: number | null;
+  paid?: boolean;
+}): string {
+  const hi = o.customerName ? `Hi ${o.customerName.split(' ')[0]}, ` : 'Hi, ';
+  const ref = `order *${o.orderNumber}* (${money(o.totalCents)})`;
+  const pay = o.paid ? '' : `\nYou can pay by M-Pesa on delivery or in the shop.`;
+  let body: string;
+  switch (o.status) {
+    case 'CONFIRMED':
+      body = `${hi}we have your ${ref} and are preparing it.` + (o.etaMinutes ? ` It should be ${o.fulfillment === 'PICKUP' ? 'ready' : 'with you'} in about ${o.etaMinutes} minutes.` : '') + pay;
+      break;
+    case 'READY':
+      body = `${hi}your ${ref} is ready for pickup.` + pay;
+      break;
+    case 'ASSIGNED':
+    case 'IN_TRANSIT':
+      body = `${hi}your ${ref} is on the way.` + pay;
+      break;
+    case 'DELIVERED':
+      body = `${hi}thank you for ${o.fulfillment === 'PICKUP' ? 'collecting' : 'receiving'} your ${ref}. Karibu tena!`;
+      break;
+    case 'REJECTED':
+    case 'CANCELLED':
+      body = `${hi}sorry, we cannot fulfil your ${ref} right now. Reply here and we will help.`;
+      break;
+    default:
+      body = `${hi}we have received your ${ref} and will confirm it shortly.`;
+  }
+  return `${body}\n\n— ${o.businessName}`;
+}
+
+/** The owner to their customers (WhatsApp status, a group): the shop's link and a taste of what is on it. */
+export function buildShopShareMessage(o: {
+  businessName: string;
+  shopUrl: string;
+  items?: Array<{ name: string; priceCents: number }>;
+}): string {
+  const lines = [`*${o.businessName}* is taking orders online 🛒`, ''];
+  const shown = (o.items ?? []).slice(0, 8);
+  for (const i of shown) lines.push(`• ${i.name} — ${money(i.priceCents)}`);
+  if (shown.length > 0) lines.push('');
+  lines.push(`Order here and pay with M-Pesa: ${o.shopUrl}`);
+  return lines.join('\n');
+}
+
+/** wa.me with no number: WhatsApp asks who to send it to (a contact, a group or the owner's status). */
+export function whatsappShareUrl(message: string): string {
+  const text = message.length > MAX_MESSAGE_CHARS ? `${message.slice(0, MAX_MESSAGE_CHARS - 1)}…` : message;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

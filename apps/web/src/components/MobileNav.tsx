@@ -7,6 +7,7 @@ import {
   TrendingUp, Landmark, GitBranch, LayoutDashboard, LogOut, Bell,
   Home, MoreHorizontal, ClipboardList, MapPin, Fuel, BedDouble,
   Radio, CheckCircle2, Trash2, Send, FileText, Shield, Wand2,
+  FileCheck2,
 } from 'lucide-react';
 import { useAuthStore } from '../stores/auth';
 import { useThemeStore } from '../stores/theme';
@@ -76,6 +77,7 @@ const MENU_GROUPS: NavGroup[] = [
       { to: '/recipe',       icon: ChefHat,        label: 'Recipes / BOM',   businessTypes: ['HOSPITALITY','FAST_FOOD'] },
       { to: '/bundle',       icon: Box,            label: 'Bundles / Kits' },
       { to: '/suppliers',    icon: Truck,          label: 'Suppliers & POs' },
+      { to: '/supplier-invoices', icon: FileCheck2, label: 'Supplier eTIMS Invoices' },
       { to: '/rfq',          icon: Send,           label: 'RFQ' },
       { to: '/transfers',    icon: ArrowRightLeft, label: 'Stock Transfers' },
       { to: '/stocktake',    icon: CheckCircle2,   label: 'Stocktake' },
@@ -189,7 +191,7 @@ export default function MobileNav({ isOpen, onOpen, onClose, businessType = 'RET
             <ShoppingCart className="w-4 h-4 text-white" />
           </div>
           <span className="text-[15px] font-extrabold text-gray-900 dark:text-white tracking-tight">
-            Faida <span className="text-blue-500">POS</span>
+            Avi <span className="text-blue-500">POS</span>
           </span>
         </div>
         <div className="flex items-center gap-1">

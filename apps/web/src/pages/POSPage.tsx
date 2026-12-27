@@ -1,4 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { toCheckoutLines, needsManagerApproval, type CheckoutLine } from '../lib/checkoutLines';
+import { useDialog } from '../components/Dialog';
 import { computeTaxes } from '@pos/shared';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +21,7 @@ import AgeGateModal from '../components/pos/AgeGateModal';
 import PriceOverrideModal from '../components/pos/PriceOverrideModal';
 import ExpiryWarningModal from '../components/pos/ExpiryWarningModal';
 import CameraModal from '../components/pos/CameraModal';
+import VariantPicker from '../components/pos/VariantPicker';
 import type { ReceiptData } from '../lib/printer';
 import { autoPrintReceipt, printErrorMessage, printWithPreferredPrinter } from '../lib/receiptPrint';
 import { subscribeToEvent, SocketEvents } from '../lib/socket';
@@ -36,12 +39,14 @@ interface SalePayload {
   type: 'NORMAL' | 'CREDIT';
   priceLevel: PriceLevel;
   customerId?: string;
-  items: Array<{ itemId: string; quantity: number }>;
+  items: CheckoutLine[];
   payments: Array<{ method: string; amountCents: number; reference?: string; roomNumber?: string }>;
   discountCents?: number;
   promotionId?: string;
   serviceChargeCents?: number;
   tipCents?: number;
+  /** A manager PIN approving a price change or a large discount; the server checks it. */
+  managerPin?: string;
 }
 
 interface Promotion {
@@ -101,7 +106,7 @@ export default function POSPage() {
   const logout = useAuthStore((s) => s.logout);
 
   const {
-    cart, addToCart, addWeightedToCart, removeFromCart, updateQuantity, updateDiscount, updateUnitPrice, clearCart,
+    cart, addToCart, addVariantToCart, addWeightedToCart, removeFromCart, updateQuantity, updateDiscount, updateUnitPrice, clearCart,
     priceLevel, setPriceLevel,
     customerId, customerName, setCustomer,
     heldSales, holdCurrentSale, resumeHeldSale, discardHeldSale,
@@ -148,6 +153,8 @@ export default function POSPage() {
   const [showCamera, setShowCamera] = useState(false);
   const [barcodeToast, setBarcodeToast] = useState<string | null>(null);
   const [uomPickerItem, setUomPickerItem] = useState<ApiItem | null>(null);
+  // An item sold by size or colour: the cashier picks which one before it goes on the bill.
+  const [variantPickerItem, setVariantPickerItem] = useState<ApiItem | null>(null);
   const [tipInput, setTipInput] = useState('');
   const [expiryWarnings, setExpiryWarnings] = useState<Array<{ itemId: string; name: string; status: string; expiryDate?: string }>>([]);
   const [showExpiryWarning, setShowExpiryWarning] = useState(false);
@@ -383,7 +390,7 @@ export default function POSPage() {
     try {
       const ch = new BroadcastChannel('pos-pole-display');
       ch.postMessage({
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         items: cart.map((i) => ({
           id: i.id,
           name: i.name,
@@ -407,7 +414,7 @@ export default function POSPage() {
     try {
       const ch = new BroadcastChannel('pos-pole-display');
       ch.postMessage({
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         items: cart.map((i) => ({
           id: i.id,
           name: i.name,
@@ -465,6 +472,9 @@ export default function POSPage() {
   // ─── Checkout ─────────────────────────────────────────────────────────────
 
   const attemptKeys = useRef(createAttemptKeys());
+  // A manager PIN given for this sale (a price change, or a discount above the cashier limit), sent with the checkout.
+  const approvalPin = useRef<string | undefined>(undefined);
+  const { prompt } = useDialog();
 
   const checkoutMutation = useMutation<SaleResult, Error, Array<{ method: string; amountCents: number; reference?: string }>>({
     // Run even with no connection. TanStack Query's default ('online') PAUSES a mutation while the browser is offline,
@@ -472,6 +482,15 @@ export default function POSPage() {
     // never reached. The sale then went out as a plain request after reconnect, with no OFF- receipt and nothing in
     // the offline-sales panel. submitSaleOrQueue decides what to do with no connection, so it has to run.
     networkMode: 'always',
+    // The server prices the sale and asks for a manager when a cashier changed a price or went past the discount
+    // limit: ask for the PIN and send the sale again.
+    onError: async (err, payments) => {
+      if (!needsManagerApproval(err)) return;
+      const pin = await prompt({ title: 'Manager approval needed', message: err instanceof Error ? err.message : undefined, placeholder: 'Manager PIN', inputType: 'password', confirmLabel: 'Approve' });
+      if (!pin) return;
+      approvalPin.current = pin;
+      checkoutMutation.mutate(payments);
+    },
     mutationFn: async (payments) => {
       const isCredit = payments.some((p) => p.method === 'CREDIT');
       const payload: SalePayload = {
@@ -481,11 +500,12 @@ export default function POSPage() {
         type: isCredit ? 'CREDIT' : 'NORMAL',
         priceLevel,
         customerId: customerId ?? undefined,
-        items: cart.map((i) => ({ itemId: i.id, quantity: i.quantity })),
+        items: toCheckoutLines(cart),
         payments,
         serviceChargeCents,
         ...(tipCents > 0 && { tipCents }),
         ...(totalDiscountCents > 0 && { discountCents: totalDiscountCents, promotionId: appliedPromotion?.id }),
+        ...(approvalPin.current && { managerPin: approvalPin.current }),
       };
       payload.offlineId = attemptKeys.current.keyFor(
         JSON.stringify([payload.items, payload.payments, payload.type, payload.customerId, payload.discountCents, payload.serviceChargeCents, payload.tipCents]),
@@ -506,15 +526,14 @@ export default function POSPage() {
     },
     onSuccess: (result) => {
       attemptKeys.current.reset();
+      approvalPin.current = undefined;
       const offline = result.queued === true;
       if (offline) {
         toast.info(`Sale saved offline as ${result.receiptNumber}. It uploads by itself when the connection is back.`, { duration: 9000 });
       }
 
-      const gcPayment = (checkoutMutation.variables ?? []).find((p) => p.method === 'GIFT_CARD');
-      if (gcPayment?.reference) {
-        void api.post(`/gift-cards/${gcPayment.reference}/redeem`, { amountCents: gcPayment.amountCents, saleId: result.id });
-      }
+      // Gift cards are debited by the server inside the sale itself (it used to be a separate call made here afterwards,
+      // whose failures were ignored, so an empty or already-spent card could pay for goods).
       if (customerId) {
         void qc.invalidateQueries({ queryKey: ['loyalty-customer', customerId] });
       }
@@ -531,7 +550,7 @@ export default function POSPage() {
 
       const receipt: ReceiptData = {
         receiptNumber: result.receiptNumber,
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         storeName: effectiveStoreName,
         date: new Date().toISOString(),
         cashierName: user?.name ?? 'Cashier',
@@ -599,7 +618,7 @@ export default function POSPage() {
         });
 
       try {
-        const bizName = businessSettings?.name ?? 'Faida POS';
+        const bizName = businessSettings?.name ?? 'Avi POS';
         const ch = new BroadcastChannel('pos-pole-display');
         ch.postMessage({ businessName: bizName, items: [], subtotalCents: 0, discountCents: 0, vatCents: 0, totalCents: result.totalCents, status: 'complete' });
         ch.close();
@@ -621,7 +640,8 @@ export default function POSPage() {
       setAgeConfirmed(false);
       setShowPayment(false);
       if (localStorage.getItem('pos-auto-logout-sale') === 'true') setPendingAutoLogout(true);
-      setShowNPS(true);
+      // The customer rating stops the till until someone taps, so it only shows where the business switched it on.
+      if (localStorage.getItem('pos-ask-rating') === 'true') setShowNPS(true);
       void qc.invalidateQueries({ queryKey: ['items'] });
     },
   });
@@ -666,16 +686,34 @@ export default function POSPage() {
           const msg = tareGrams > 0 ? `Scanned: ${hit.name} — Net: ${netKg} kg (tare: ${(tareGrams / 1000).toFixed(3)} kg deducted)` : `Scanned: ${hit.name} — ${netKg} kg`;
           setBarcodeToast(msg); setTimeout(() => setBarcodeToast(null), 3500);
         } else if (gs1.priceCents !== null) {
-          addWeightedToCart(hit, 0, gs1.priceCents);
+          // A price label: the weight is what that price buys at the price per kg. It used to add a line of 0 kg and
+          // KES 0, which the server refused.
+          const perKg = hit.retailPriceCents || 1;
+          addWeightedToCart(hit, Math.round((gs1.priceCents / perKg) * 1000));
           setBarcodeToast(`Scanned: ${hit.name} — KES ${(gs1.priceCents / 100).toFixed(2)}`);
           setTimeout(() => setBarcodeToast(null), 3500);
         }
         setSearch(''); return;
       }
     }
+    // A variant's own barcode (the size 42 sticker) adds that variant.
+    for (const apiItem of items) {
+      const v = apiItem.variants?.find((x) => x.barcode?.toLowerCase() === raw.toLowerCase());
+      if (v) {
+        addVariantToCart(apiItem, v);
+        setBarcodeToast(`Scanned: ${apiItem.name} (${v.name})`);
+        setTimeout(() => setBarcodeToast(null), 3000);
+        setSearch(''); return;
+      }
+    }
     // Case-insensitive barcode match (item-level barcode)
     const item = items.find(i => i.barcode?.toLowerCase() === raw.toLowerCase());
-    if (item) { addToCart(item); setSearch(''); return; }
+    if (item) {
+      // The item's own barcode on something sold by size: ask which one.
+      if (item.variants && item.variants.length > 0) setVariantPickerItem(item);
+      else addToCart(item);
+      setSearch(''); return;
+    }
     // UOM-level barcode match (carton/bale/pack barcode)
     for (const apiItem of items) {
       if (apiItem.uoms) {
@@ -692,7 +730,7 @@ export default function POSPage() {
     setSearch(raw);
     setBarcodeToast(`No item found for barcode: ${raw}`);
     setTimeout(() => setBarcodeToast(null), 3000);
-  }, [items, addToCart, addWeightedToCart]);
+  }, [items, addToCart, addVariantToCart, addWeightedToCart]);
 
   // ─── Camera barcode scanner ───────────────────────────────────────────────
 
@@ -803,7 +841,7 @@ export default function POSPage() {
     try {
       const channel = new BroadcastChannel('pos-pole-display');
       channel.postMessage({
-        businessName: businessSettings?.name ?? 'Faida POS',
+        businessName: businessSettings?.name ?? 'Avi POS',
         items: cart.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, unitPriceCents: i.unitPriceCents, totalCents: i.totalCents })),
         subtotalCents, discountCents: totalDiscountCents, vatCents, totalCents,
         status: cart.length > 0 ? 'cart' : 'idle',
@@ -933,8 +971,10 @@ export default function POSPage() {
           if (isOos && canOversell) {
             toast.success(`${item.name} added (stock: ${item.currentStock ?? 0})`, { duration: 2000 });
           }
-          // If item has multiple UOM options, show picker
-          if (item.uoms && item.uoms.length > 1) {
+          // Sold by size or colour: pick which one. Otherwise, several packagings: pick the pack.
+          if (item.variants && item.variants.length > 0) {
+            setVariantPickerItem(item);
+          } else if (item.uoms && item.uoms.length > 1) {
             setUomPickerItem(item);
           } else {
             addToCart(item);
@@ -1028,7 +1068,7 @@ export default function POSPage() {
             onClick={() => void handlePayClick()}
             disabled={cart.length === 0 || checkoutMutation.isPending}
             className="relative flex-1 py-3 font-bold text-sm xs:text-base transition-colors disabled:opacity-40"
-            style={{ background: cart.length === 0 ? '#1e293b' : '#1F6BFF' }}
+            style={{ background: cart.length === 0 ? '#2E1D19' : '#A3332B' }}
           >
             <span className="text-white">
               {checkoutMutation.isPending ? 'Processing…' : cart.length > 0 ? `Charge ${formatKES(totalCents)}` : 'Add items to pay'}
@@ -1139,7 +1179,8 @@ export default function POSPage() {
           item={pendingAgeItem}
           onConfirm={() => {
             setAgeConfirmed(true);
-            addToCart(pendingAgeItem);
+            if (pendingAgeItem.variants && pendingAgeItem.variants.length > 0) setVariantPickerItem(pendingAgeItem);
+            else addToCart(pendingAgeItem);
             setPendingAgeItem(null);
           }}
           onCancel={() => setPendingAgeItem(null)}
@@ -1151,7 +1192,7 @@ export default function POSPage() {
           item={priceOverrideItem}
           userRole={user?.role}
           businessId={businessId}
-          onApply={(itemId, priceCents) => { updateUnitPrice(itemId, priceCents); setPriceOverrideItem(null); }}
+          onApply={(itemId, priceCents, pin) => { if (pin) approvalPin.current = pin; updateUnitPrice(itemId, priceCents); setPriceOverrideItem(null); }}
           onCancel={() => setPriceOverrideItem(null)}
         />
       )}
@@ -1160,6 +1201,16 @@ export default function POSPage() {
         <CameraModal
           onScan={(barcode) => { handleBarcodeSearch(barcode); setShowCamera(false); }}
           onClose={() => setShowCamera(false)}
+        />
+      )}
+
+      {/* ── Size / colour picker ───────────────────────────────────────────── */}
+      {variantPickerItem && (
+        <VariantPicker
+          item={variantPickerItem}
+          priceLevel={priceLevel}
+          onPick={(v) => { addVariantToCart(variantPickerItem, v); setVariantPickerItem(null); }}
+          onClose={() => setVariantPickerItem(null)}
         />
       )}
 

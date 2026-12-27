@@ -1,4 +1,7 @@
 import { Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { priceLine, approvalNeeded, promotionDiscount, type ClientLine, type PricedLine } from './line-pricing';
+import { checkGiftCardPayments, claimGiftCards, refundGiftCards, normalizeGiftCardCode, GIFT_CARD_METHOD } from '../gift-cards/gift-card-tender';
+import { checkPochiPayments, claimPochiPayments, normalizeMpesaCode, POCHI_METHOD } from '../payments/pochi';
 import { PrismaService } from '../prisma/prisma.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { AuditService } from '../audit/audit.service';
@@ -11,7 +14,7 @@ import { EventsGateway } from '../events/events.gateway';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { SubscriptionLimitsService } from '../subscription/subscription-limits.service';
 import { LedgerService } from '../ledger/ledger.service';
-import { SaleType, SaleStatus, InventoryMovementType, calculateTOT, calculateServiceCharge, normalizeTier, SubscriptionTier, computeTaxes, taxClassOf, type TaxClass } from '@pos/shared';
+import { SaleType, SaleStatus, InventoryMovementType, calculateTOT, calculateServiceCharge, effectiveTier, SubscriptionTier, computeTaxes, taxClassOf, type TaxClass } from '@pos/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { hasTooManyDecimals, roundQty } from '../common/quantity';
 import { intInRange, oneOf } from '../common/validate';
@@ -66,10 +69,17 @@ interface CreateSaleDto {
   customerId?: string;
   type: SaleType;
   priceLevel: 'RETAIL' | 'WHOLESALE' | 'VIP';
-  items: Array<{ itemId: string; quantity: number }>;
+  items: ClientLine[];
   payments: Array<{ method: string; amountCents: number; reference?: string; roomNumber?: string }>;
   discountCents?: number;
   promotionId?: string;
+  /**
+   * Who is ringing it up, set by the controller from the login (never from the request body). Undefined for sales the
+   * server builds itself (an online order), which are priced from the catalogue and need no approval.
+   */
+  actorRole?: string;
+  /** A manager PIN approving a price change, or a discount beyond the cashier limit. Checked on the server. */
+  managerPin?: string;
   /** When provided by the frontend (0 = disabled, >0 = enabled), use it directly.
    *  Falls back to business.serviceChargeRate only when omitted (old clients). */
   serviceChargeCents?: number;
@@ -210,7 +220,8 @@ export class SalesService {
     // gifted ENTERPRISE keeps the label it had. The OR meant a paying Enterprise
     // business got the free-tier transaction counter and the upgrade prompt that
     // comes with it, at 200 sales a month.
-    if (normalizeTier(store.business.subscriptionTier) === SubscriptionTier.FREE) {
+    // The tier the business is actually on today: a running trial is the full system, so it is not counted.
+    if (effectiveTier(store.business) === SubscriptionTier.FREE) {
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -245,7 +256,9 @@ export class SalesService {
       if (order.items.length === 0) throw new BadRequestException('This order has nothing on it');
     }
 
-    interface CartLine { itemId: string; quantity: number; name?: string; totalCents?: number }
+    interface CartLine { itemId: string; variantId?: string; quantity: number; name?: string; totalCents?: number }
+    // A till sale is priced here from the catalogue (packs, line discounts and approved price changes included); the
+    // request's own line totals are never trusted. An order's lines were priced when they were added to it.
     const cart: CartLine[] = order
       ? order.items.map((l) => ({
           itemId: l.itemId,
@@ -253,13 +266,18 @@ export class SalesService {
           name: orderLineName(l.name, l.modifiers),
           totalCents: l.totalCents,
         }))
-      : dto.items;
+      : (await this.priceTillLines(businessId, store.business, dto)).map((p) => ({ itemId: p.itemId, variantId: p.variantId, quantity: p.quantity, name: p.name, totalCents: p.totalCents }));
 
     // The business's own menu only: with the id alone, a sale could be rung up
     // against another business's item and read its name and price.
     const items = await this.prisma.item.findMany({
       where: { id: { in: cart.map(i => i.itemId) }, businessId },
     });
+    // Variants were checked against their items when the lines were priced; their stock switch is needed below.
+    const cartVariantIds = cart.map((l) => l.variantId).filter((x): x is string => !!x);
+    const cartVariants = cartVariantIds.length
+      ? await this.prisma.itemVariant.findMany({ where: { id: { in: cartVariantIds }, item: { businessId } }, select: { id: true, name: true, trackStock: true } })
+      : [];
 
     let subtotalCents = 0;
     const saleItems = [];
@@ -293,6 +311,7 @@ export class SalesService {
       subtotalCents += totalCents;
       saleItems.push({
         itemId: item.id,
+        variantId: cartItem.variantId,
         name: cartItem.name ?? item.name,
         quantity: cartItem.quantity,
         unitPriceCents: cartItem.totalCents !== undefined ? Math.round(cartItem.totalCents / cartItem.quantity) : unitPrice,
@@ -307,7 +326,18 @@ export class SalesService {
         if (stock < cartItem.quantity) {
           throw new BadRequestException(`Insufficient stock for ${item.name}`);
         }
-        blockedLines.push({ itemId: item.id, name: item.name, quantity: cartItem.quantity });
+        // A variant that keeps its own count must have the units too: the shop can be out of size 42 with size 40 on the shelf.
+        const variant = cartVariants.find((v) => v.id === cartItem.variantId);
+        if (variant?.trackStock) {
+          const { stock: variantStock } = await this.inventory.getVariantStockLevel(variant.id, dto.storeId);
+          if (variantStock < cartItem.quantity) throw new BadRequestException(`Insufficient stock for ${cartItem.name ?? item.name}`);
+        }
+        blockedLines.push({
+          itemId: item.id,
+          name: item.name,
+          quantity: cartItem.quantity,
+          ...(variant?.trackStock ? { variantId: variant.id, variantName: cartItem.name ?? `${item.name} (${variant.name})` } : {}),
+        });
       }
     }
 
@@ -383,6 +413,11 @@ export class SalesService {
       }
     }
 
+    // Pochi la Biashara: a real, unused M-Pesa code, and (with the SMS inbox set up) one M-PESA has confirmed.
+    const pochi = await checkPochiPayments(this.prisma, businessId, !!store.business.smsInboxToken, Array.isArray(dto.payments) ? dto.payments : []);
+    // Gift cards: a live card of this business with enough on it, debited inside the sale below.
+    const giftCards = await checkGiftCardPayments(this.prisma, businessId, Array.isArray(dto.payments) ? dto.payments : []);
+
     // ── Write transaction (kept minimal: sale + sequence + stock movements) ──
     const sale = await this.prisma.$transaction(async (tx) => {
       // Stock that must not go below zero is locked and re-read here, so two sales cannot both take the last units.
@@ -441,12 +476,16 @@ export class SalesService {
               offlineId: uuidv4(),
               method: p.method,
               amountCents: p.amountCents,
-              reference: p.reference,
+              reference: String(p.method).toUpperCase() === POCHI_METHOD ? normalizeMpesaCode(p.reference)
+                : String(p.method).toUpperCase() === GIFT_CARD_METHOD ? normalizeGiftCardCode(p.reference) : p.reference,
             })),
           },
         },
         include: { items: true, payments: true },
       });
+
+      await claimPochiPayments(tx, pochi, createdSale.id, dto.cashierId);
+      await claimGiftCards(tx, giftCards, createdSale.id);
 
       // Debit customer balance on credit sale
       if (dto.type === SaleType.CREDIT && dto.customerId) {
@@ -464,6 +503,7 @@ export class SalesService {
             businessId,
             storeId: dto.storeId,
             itemId: cartItem.itemId,
+            variantId: cartItem.variantId,
             itemName: item.name,
             quantity: cartItem.quantity,
             saleId: createdSale.id,
@@ -768,6 +808,7 @@ export class SalesService {
           businessId,
           storeId: sale.storeId!,
           itemId: item.itemId,
+          variantId: item.variantId ?? undefined,
           quantity: clampedQty,
           saleId: sale.id,
           type: InventoryMovementType.VOID,
@@ -815,6 +856,8 @@ export class SalesService {
     }
 
     await this.releaseRoomCharge(tx, businessId, sale.id, refundAmount, !isLineItemVoid);
+    // What gift cards paid goes back onto the cards.
+    await refundGiftCards(tx, businessId, sale, refundAmount);
     // A cyber session that was invoiced as this sale is no longer revenue.
     if (!isLineItemVoid) {
       await tx.cyberSession.updateMany({ where: { saleId: sale.id, businessId, status: 'COMPLETED' }, data: { status: 'VOIDED' } });
@@ -977,6 +1020,60 @@ export class SalesService {
    * checked against this business's managers, or the caller's own session when the caller is an owner or
    * manager. A bare id naming someone else counts for nothing.
    */
+  /** Price a till sale's lines from the catalogue, and make sure a manager approved anything a cashier may not do alone. */
+  private async priceTillLines(businessId: string, business: { maxCashierDiscountPct?: number | null }, dto: CreateSaleDto): Promise<PricedLine[]> {
+    const raw: ClientLine[] = Array.isArray(dto.items) ? dto.items : [];
+    const catalog = await this.prisma.item.findMany({ where: { id: { in: raw.map((l) => l.itemId) }, businessId } });
+    const packIds = raw.map((l) => l.uomId).filter((x): x is string => !!x);
+    const packs = packIds.length ? await this.prisma.itemUOM.findMany({ where: { id: { in: packIds }, item: { businessId } } }) : [];
+    const variantIds = raw.map((l) => l.variantId).filter((x): x is string => !!x);
+    const variants = variantIds.length ? await this.prisma.itemVariant.findMany({ where: { id: { in: variantIds }, item: { businessId } } }) : [];
+    const priced = raw.map((l) => {
+      const item = catalog.find((i) => i.id === l.itemId);
+      if (!item) throw new BadRequestException('Item not found');
+      const variant = l.variantId ? variants.find((v) => v.id === l.variantId) ?? null : null;
+      return priceLine(item, l, dto.priceLevel, l.uomId ? packs.find((p) => p.id === l.uomId) ?? null : null, variant);
+    });
+
+    // What the promotion and redeemed points account for matters only when a limit applies to a sale discount.
+    const limitPct = business.maxCashierDiscountPct ?? null;
+    let explained = 0;
+    if (limitPct !== null && (dto.discountCents ?? 0) > 0) {
+      const subtotal = priced.reduce((s, l) => s + l.totalCents, 0);
+      const promo = dto.promotionId ? await this.prisma.promotion.findFirst({ where: { id: dto.promotionId, businessId } }) : null;
+      explained = promotionDiscount(promo, subtotal) + (await this.recentLoyaltyDiscount(businessId, dto.customerId));
+    }
+    const reason = approvalNeeded({
+      lines: priced,
+      saleDiscountCents: dto.discountCents ?? 0,
+      explainedDiscountCents: explained,
+      limitPct,
+    });
+    if (reason) await this.assertManagerApproval(businessId, dto, reason);
+    return priced;
+  }
+
+  /** Points the customer redeemed at the till in the last two hours, as the discount they bought. */
+  private async recentLoyaltyDiscount(businessId: string, customerId?: string): Promise<number> {
+    if (!customerId) return 0;
+    const program = await this.prisma.loyaltyProgram.findFirst({ where: { businessId, isActive: true }, select: { pointValueCents: true } });
+    if (!program) return 0;
+    const since = new Date(Date.now() - 2 * 3600_000);
+    const rows = await this.prisma.loyaltyTransaction.findMany({ where: { customerId, type: 'REDEEM', createdAt: { gte: since } }, select: { points: true } });
+    return Math.floor(rows.reduce((s, r) => s + Math.abs(r.points), 0) * program.pointValueCents);
+  }
+
+  private async assertManagerApproval(businessId: string, dto: CreateSaleDto, reason: string): Promise<void> {
+    // A sale the server builds itself (no signed-in actor) is priced from the catalogue already.
+    if (dto.actorRole === undefined) return;
+    if (['OWNER', 'ADMIN', 'MANAGER'].includes(dto.actorRole)) return;
+    if (dto.managerPin) {
+      await this.auth.verifyManagerPin(dto.managerPin, businessId);
+      return;
+    }
+    throw new ForbiddenException(`${reason} A manager must approve it: enter a manager PIN.`);
+  }
+
   async resolveVoidApprover(
     user: { id: string; role: string },
     businessId: string,
@@ -1023,6 +1120,7 @@ export class SalesService {
             businessId,
             storeId: sale.storeId!,
             itemId: item.itemId,
+            variantId: item.variantId ?? undefined,
             quantity: item.quantity,
             saleId: sale.id,
             type: InventoryMovementType.RETURN,
@@ -1270,6 +1368,10 @@ export class SalesService {
     const receiptNumber = `${store.storeCode}-${String(updatedStore.receiptSequence).padStart(6, '0')}`;
 
     // 3. Create the new NORMAL sale and reverse inventory inside a transaction
+    const pochiBusiness = await this.prisma.business.findUnique({ where: { id: proforma.businessId }, select: { smsInboxToken: true } });
+    const pochi = await checkPochiPayments(this.prisma, proforma.businessId, !!pochiBusiness?.smsInboxToken, Array.isArray(dto.payments) ? dto.payments : []);
+    const giftCards = await checkGiftCardPayments(this.prisma, proforma.businessId, Array.isArray(dto.payments) ? dto.payments : []);
+
     const sale = await this.prisma.$transaction(async (tx) => {
       const newSale = await tx.sale.create({
         data: {
@@ -1305,12 +1407,16 @@ export class SalesService {
               offlineId: uuidv4(),
               method: p.method,
               amountCents: p.amountCents,
-              reference: p.reference,
+              reference: String(p.method).toUpperCase() === POCHI_METHOD ? normalizeMpesaCode(p.reference)
+                : String(p.method).toUpperCase() === GIFT_CARD_METHOD ? normalizeGiftCardCode(p.reference) : p.reference,
             })),
           },
         },
         include: { items: true, payments: true },
       });
+
+      await claimPochiPayments(tx, pochi, newSale.id, dto.cashierId);
+      await claimGiftCards(tx, giftCards, newSale.id);
 
       // 4. Decrement inventory for stock-tracked items
       for (const item of proforma.items) {
@@ -1432,7 +1538,9 @@ export class SalesService {
     if (sale.status !== SaleStatus.CREDIT) throw new BadRequestException('Sale is not a credit sale');
 
     const how = oneOf(String(method ?? 'CASH').toUpperCase(), 'Payment method', CREDIT_SETTLEMENT_METHODS);
-    const paidSoFar = sale.payments.reduce((sum, p) => sum + p.amountCents, 0);
+    // The till records the amount put on account as a CREDIT tender line. That is the debt itself, not money received,
+    // so counting it made every till credit sale look fully paid and "Mark paid" refused with nothing owing.
+    const paidSoFar = sale.payments.filter((p) => p.method !== 'CREDIT').reduce((sum, p) => sum + p.amountCents, 0);
     const owing = Math.max(0, sale.totalCents - paidSoFar);
     const paidAmount = intInRange(amountCents ?? owing, 'Amount paid', 1, Math.max(1, owing));
     const settled = paidAmount >= owing;

@@ -298,7 +298,7 @@ export default function ReportsScreen() {
 
   async function shareSummary() {
     const lines = [
-      `Faida POS — ${rangeLabel(range)}`,
+      `Avi POS — ${rangeLabel(range)}`,
       '',
       `Revenue:      ${formatKES(total)}`,
       `Transactions: ${txCount}`,

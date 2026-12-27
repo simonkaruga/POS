@@ -6,7 +6,7 @@ import { LicenseService } from './license.service';
 import { LicenseController } from './license.controller';
 
 /**
- * Licensing. On the Faida cloud server: the authority that issues licences to offline installations. On an offline
+ * Licensing. On the Avi cloud server: the authority that issues licences to offline installations. On an offline
  * installation (FAIDA_EDITION=LOCAL): the service that holds the signed licence and keeps the business's plan in step.
  */
 @Module({

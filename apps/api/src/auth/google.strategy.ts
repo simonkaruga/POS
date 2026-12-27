@@ -21,10 +21,13 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   async validate(
     _accessToken: string,
     _refreshToken: string,
-    profile: { id: string; emails?: { value: string }[]; displayName: string; photos?: { value: string }[] },
+    profile: { id: string; emails?: { value: string; verified?: boolean | string }[]; displayName: string; photos?: { value: string }[] },
     done: VerifyCallback,
   ): Promise<void> {
-    const email = profile.emails?.[0]?.value ?? null;
+    // Accounts are linked by email, so only trust an address Google has verified.
+    const first = profile.emails?.[0];
+    const verified = first?.verified === true || first?.verified === 'true';
+    const email = verified && first?.value ? first.value : null;
     const avatarUrl = profile.photos?.[0]?.value ?? null;
 
     const result = await this.authService.loginWithGoogle({

@@ -883,7 +883,8 @@ export class ReportsService {
     });
 
     const rows = creditSales.map((sale) => {
-      const paidCents = sale.payments.reduce((s, p) => s + p.amountCents, 0);
+      // A CREDIT tender line is the amount put on account, not a payment; counting it hid till credit sales from aging.
+      const paidCents = sale.payments.filter((p) => p.method !== 'CREDIT').reduce((s, p) => s + p.amountCents, 0);
       const outstandingCents = sale.totalCents - paidCents;
       const daysSince = Math.floor((Date.now() - sale.createdAt.getTime()) / (1000 * 60 * 60 * 24));
       return {
@@ -1353,7 +1354,7 @@ export class ReportsService {
           etimsSubmitted: true, etimsControlNumber: true,
         },
         orderBy: { createdAt: 'desc' },
-        take: 10000,
+        take: 50000,
       }),
       this.prisma.customer.findMany({ where: { businessId } }),
       this.prisma.expense.findMany({
@@ -1685,15 +1686,17 @@ export class ReportsService {
       where: { sale: saleWhere },
       include: {
         item: { select: { name: true, category: true } },
+        variant: { select: { name: true } },
       },
     });
 
-    // Group by category → item name
+    // Group by category → item name → size/colour
+    type Row = { name: string; qty: number; totalCents: number };
     const categoryMap: Record<string, {
       name: string;
       totalCents: number;
       totalQty: number;
-      items: Record<string, { name: string; qty: number; totalCents: number }>;
+      items: Record<string, Row & { variants: Record<string, Row> }>;
     }> = {};
 
     for (const si of saleItems) {
@@ -1705,10 +1708,17 @@ export class ReportsService {
         categoryMap[cat] = { name: cat, totalCents: 0, totalQty: 0, items: {} };
       }
       if (!categoryMap[cat].items[itemName]) {
-        categoryMap[cat].items[itemName] = { name: itemName, qty: 0, totalCents: 0 };
+        categoryMap[cat].items[itemName] = { name: itemName, qty: 0, totalCents: 0, variants: {} };
       }
-      categoryMap[cat].items[itemName].qty += si.quantity;
-      categoryMap[cat].items[itemName].totalCents += lineCents;
+      const row = categoryMap[cat].items[itemName];
+      row.qty += si.quantity;
+      row.totalCents += lineCents;
+      // Which sizes or colours sold: the shop reorders size 42, not "shoes".
+      if (si.variant) {
+        const v = (row.variants[si.variant.name] ??= { name: si.variant.name, qty: 0, totalCents: 0 });
+        v.qty += si.quantity;
+        v.totalCents += lineCents;
+      }
       categoryMap[cat].totalCents += lineCents;
       categoryMap[cat].totalQty += si.quantity;
     }
@@ -1718,7 +1728,9 @@ export class ReportsService {
         name: cat.name,
         totalCents: cat.totalCents,
         totalQty: cat.totalQty,
-        items: Object.values(cat.items).sort((a, b) => b.totalCents - a.totalCents),
+        items: Object.values(cat.items)
+          .map((it) => ({ ...it, variants: Object.values(it.variants).sort((a, b) => b.qty - a.qty) }))
+          .sort((a, b) => b.totalCents - a.totalCents),
       }))
       .sort((a, b) => b.totalCents - a.totalCents);
 

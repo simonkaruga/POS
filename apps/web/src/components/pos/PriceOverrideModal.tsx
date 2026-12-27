@@ -11,7 +11,8 @@ interface Props {
   item: CartItem;
   userRole?: string;
   businessId: string;
-  onApply: (itemId: string, priceCents: number) => void;
+  /** The verified manager PIN travels with the change, so the server can check the approval too. */
+  onApply: (itemId: string, priceCents: number, managerPin?: string) => void;
   onCancel: () => void;
 }
 
@@ -36,7 +37,7 @@ export default function PriceOverrideModal({ item, userRole, businessId, onApply
       }
       setPending(false);
     }
-    onApply(item.id, newPrice);
+    onApply(item.id, newPrice, userRole === 'CASHIER' ? pin : undefined);
   };
 
   return (

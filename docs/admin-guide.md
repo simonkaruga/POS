@@ -1,11 +1,11 @@
 ---
-title: "Faida POS"
+title: "Avi POS"
 subtitle: "Admin & Installation Guide"
-author: "Faida Systems"
+author: "Avinaya Solutions Limited"
 audience: "Whoever installs, deploys and maintains the server"
 ---
 
-# Faida POS — Admin & Installation Guide
+# Avi POS — Admin & Installation Guide
 
 **This guide is for whoever installs and looks after the server.** If you are trying
 to take a sale or close a shift, you want the **User Guide** instead.
@@ -50,7 +50,7 @@ One backend serves everything:
 |---|---|---|
 | **API** | NestJS backend, the only thing that talks to the database | Yes |
 | **Web** | The POS itself, a React PWA | Yes |
-| **Admin** | Platform console for managing tenants | Only if you run Faida as a service |
+| **Admin** | Platform console for managing tenants | Only if you run Avi as a service |
 | **Landing** | Static marketing site | Optional |
 | **Desktop** | Tauri shell around the web app, adds printer/drawer/LAN sync | Optional |
 | **Mobile** | Four Android apps | Optional |

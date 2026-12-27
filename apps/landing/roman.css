@@ -1,0 +1,103 @@
+/*
+ * Avi website theme: Roman red.
+ *
+ * Loaded after tokens.css on every page of the public site, and only there. The till, admin and mobile apps keep the
+ * shared design tokens; this file re-points the same variable names so the website's existing rules pick up the new
+ * palette without each rule being rewritten.
+ *
+ * Palette: Roman red (a Pompeian, brick-warm red) on warm paper, deep wine for dark sections, burnished gold for the
+ * spark. Every text pairing below meets WCAG AA at its size.
+ */
+:root {
+  /* Roman red scale */
+  --roman-50: #FCF2F0;
+  --roman-100: #F8E0DC;
+  --roman-200: #F0BFB7;
+  --roman-300: #E59A8E;
+  --roman-400: #D46F60;
+  --roman-500: #BD4A3C;
+  --roman-600: #A3332B; /* Roman red */
+  --roman-700: #872722;
+  --roman-800: #6C1F1C;
+  --roman-900: #4E1716;
+  --roman-950: #2C0B0B;
+  --gold: #C99A3B;
+  --gold-soft: #F5E7C8;
+  --gold-text: #7E5A12;
+  --paper: #FBF6EF;
+
+  /* Surfaces and text */
+  --bg: #FBF6EF;
+  --surface: #F6EEE4;
+  --card: #FFFFFF;
+  --card-border: #ECDFD1;
+  --card-border2: #DFCBB7;
+  --border: #ECDFD1;
+  --border2: #DFCBB7;
+  --text: #23130F;
+  --text-secondary: #5C4841;
+  --text-muted: #765F57;
+  --text2: #5C4841;
+  --text3: #765F57;
+  --input: #FFFFFF;
+  --input-border: #DFCBB7;
+
+  /* Accent: Roman red */
+  --accent: #A3332B;
+  --accent-dark: #872722;
+  --accent-text: #93291F;
+  --accent-soft: #F8E0DC;
+  --accent-tint: #FCF2F0;
+  --blue: #93291F;
+  --blue2: #93291F;
+  --purple: #93291F;
+  --cyan: #93291F;
+  --indigo: #6C1F1C;
+  --blue-glow: #A3332B47;
+  --blue-dim: #A3332B1a;
+
+  /* The brand scale the site uses for tints, and for light accents on dark sections */
+  --brand-50: #FCF2F0;
+  --brand-100: #F8E0DC;
+  --brand-200: #F0BFB7;
+  --brand-300: #EDB2A6;
+  --brand-400: #E58C7D;
+  --brand-500: #BD4A3C;
+  --brand-600: #A3332B;
+  --brand-700: #872722;
+  --brand-800: #6C1F1C;
+  --brand-900: #4E1716;
+  --brand-950: #2C0B0B;
+
+  /* Dark sections: deep wine instead of navy */
+  --navy: #3D1113;
+  --navy-strong: #2E0C0E;
+  --overlay: #1C0707;
+
+  /* The spark: burnished gold instead of orange */
+  --orange: #C99A3B;
+  --orange-soft: #F5E7C8;
+  --orange-text: #7E5A12;
+}
+
+::selection { background: var(--roman-600); color: #fff; }
+
+/* Gold is light: anything set on it takes dark ink, not white. */
+.btn-spark { color: #2A1606 !important; }
+.btn-spark:hover { background: #D9AE55 !important; }
+.queue { color: #2A1606 !important; }
+
+/* Arch-framed photography: the Roman arch is the shape that frames every picture on the site. */
+.arch { position: relative; margin: 0; overflow: hidden; border-radius: 999px 999px 26px 26px; background: var(--roman-900); isolation: isolate; }
+.arch img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.arch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); pointer-events: none; }
+.photo { position: relative; margin: 0; overflow: hidden; border-radius: 26px; background: var(--roman-900); isolation: isolate; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.photo:hover img { transform: scale(1.04); }
+.photo figcaption {
+  position: absolute; left: 14px; bottom: 14px; right: 14px; display: flex; justify-content: space-between; align-items: end; gap: 10px;
+  color: #fff; font: 600 15px/1.25 var(--display, system-ui); letter-spacing: -0.01em; text-shadow: 0 1px 12px rgba(0, 0, 0, .45);
+}
+.photo figcaption small { font: 500 11px/1 var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; background: rgba(28, 7, 7, .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 7px 9px; border-radius: 999px; text-shadow: none; white-space: nowrap; }
+.photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, rgba(28, 7, 7, .66)); pointer-events: none; }
+.photo figcaption { z-index: 1; }

@@ -1,4 +1,4 @@
-# Faida POS — Enterprise Point of Sale for Kenya
+# Avi POS — Enterprise Point of Sale for Kenya
 
 Offline-first, KRA eTIMS-compliant point of sale built for Kenyan businesses — retail,
 hospitality, hotels, pharmacies, fuel stations, cyber cafés, supermarkets, and field

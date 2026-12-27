@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Faida POS",
+    "name": "Avi POS",
     "slug": "faida-pos-cashier",
     "version": "1.2.0",
     "orientation": "portrait",
@@ -9,12 +9,12 @@
     "userInterfaceStyle": "light",
     "androidStatusBar": {
       "barStyle": "dark-content",
-      "backgroundColor": "#F3F6FC"
+      "backgroundColor": "#FBF6EF"
     },
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#01275C"
+      "backgroundColor": "#3D1113"
     },
     "ios": {
       "supportsTablet": true,
@@ -32,7 +32,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#01275C"
+        "backgroundColor": "#A3332B"
       },
       "package": "co.ke.faida.pos",
       "permissions": [
@@ -54,13 +54,13 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Faida POS to use Face ID to sign you in."
+          "faceIDPermission": "Allow Avi POS to use Face ID to sign you in."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Faida POS to access your camera for barcode scanning."
+          "cameraPermission": "Allow Avi POS to access your camera for barcode scanning."
         }
       ],
       [

@@ -19,6 +19,8 @@ import { UserRole, parseEnabledModules } from '@pos/shared';
 
 import { requireString } from '../common/validate';
 import { validateLevies } from '../common/hotel-levies';
+import { parseShiftReportEmails } from '../cash-drawer/shift-report-email';
+import { normaliseWhatsAppNumber } from './whatsapp-number';
 
 interface UpdateBusinessDto {
   name?: string;
@@ -32,6 +34,10 @@ interface UpdateBusinessDto {
   enabledModules?: string[] | string;
   expiredItemPolicy?: string;
   expenseApprovalThresholdCents?: number;
+  /** Most a cashier may discount without a manager, percent (0-100). Null clears the limit. */
+  maxCashierDiscountPct?: number | null;
+  /** Who gets the shift report by email when a till closes: addresses separated by commas. Empty = nobody. */
+  shiftReportEmails?: string | null;
   expiryAlertDays?: number;
   exchangeRates?: string;    // JSON: { USD: 130.5, EUR: 141.2 }
   displayCurrencies?: string; // JSON: ["USD","EUR"]
@@ -45,6 +51,8 @@ interface UpdateBusinessDto {
   tablePrefix?: string;
   receiptHeader?: string;
   receiptFooter?: string;
+  /** The number customers order on, typed any usual way; stored as 2547…. Empty clears it. */
+  whatsappNumber?: string | null;
   enableCashDrawer?: boolean;
   enableBarcodeScanner?: boolean;
   enablePoleDisplay?: boolean;
@@ -164,6 +172,42 @@ export class BusinessService {
     for (const key of BusinessService.SETTINGS_FIELDS) {
       if (dto[key as keyof UpdateBusinessDto] !== undefined) {
         data[key] = dto[key as keyof UpdateBusinessDto];
+      }
+    }
+
+    // The cashier discount limit: a percentage, or null for none. Owners only, since it is a control over staff.
+    if (dto.maxCashierDiscountPct !== undefined) {
+      let pct: number | null = null;
+      if (dto.maxCashierDiscountPct !== null && (dto.maxCashierDiscountPct as unknown) !== '') {
+        pct = Number(dto.maxCashierDiscountPct);
+        if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new BadRequestException('The discount limit must be between 0 and 100%.');
+      }
+      // The settings form sends every field: only an actual change is the owner's alone.
+      if (pct !== (business.maxCashierDiscountPct ?? null)) {
+        if (actorRole && !['OWNER', 'ADMIN'].includes(actorRole)) throw new ForbiddenException('Only the owner can change the cashier discount limit.');
+        data.maxCashierDiscountPct = pct;
+      }
+    }
+
+    if (dto.whatsappNumber !== undefined) {
+      try {
+        data.whatsappNumber = normaliseWhatsAppNumber(dto.whatsappNumber);
+      } catch (e) {
+        throw new BadRequestException((e as Error).message);
+      }
+    }
+
+    // Shift report recipients see every till's takings, so only the owner may change who they are.
+    if (dto.shiftReportEmails !== undefined) {
+      let emails: string | null;
+      try {
+        emails = parseShiftReportEmails(dto.shiftReportEmails);
+      } catch (e) {
+        throw new BadRequestException((e as Error).message);
+      }
+      if (emails !== (business.shiftReportEmails ?? null)) {
+        if (actorRole && !['OWNER', 'ADMIN'].includes(actorRole)) throw new ForbiddenException('Only the owner can change who gets the shift report.');
+        data.shiftReportEmails = emails;
       }
     }
 
@@ -528,7 +572,7 @@ export class BusinessService {
       where: { id: businessId },
       select: { id: true, name: true, idleMessage: true, idleLogoUrl: true },
     });
-    return business ?? { name: 'Faida POS', idleMessage: 'Welcome!', idleLogoUrl: null };
+    return business ?? { name: 'Avi POS', idleMessage: 'Welcome!', idleLogoUrl: null };
   }
 
   /** Resolve a shortCode (e.g. PREMIE01) or seed-style id (e.g. biz-001) to the real UUID + name */

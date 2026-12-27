@@ -1,6 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { EmailService } from '../email/email.service';
+import { buildShiftReportEmail, shiftReportRecipients } from './shift-report-email';
 
 /** Payment methods that settle as physical cash in the drawer. */
 const CASH_METHODS = ['CASH'];
@@ -27,10 +29,54 @@ export interface DrawerSummary {
 
 @Injectable()
 export class CashDrawerService {
+  private readonly logger = new Logger(CashDrawerService.name);
+
   constructor(
     private prisma: PrismaService,
     private notificationsService: NotificationsService,
+    @Optional() private email?: EmailService,
   ) {}
+
+  /**
+   * Emails the shift report to whoever the business named in Settings (the owner, the accountant). Runs after the close
+   * is saved and never throws: a mail problem must not stop a cashier going home.
+   */
+  async sendShiftReport(
+    session: { businessId: string; storeId: string; cashierId: string; tillNumber?: number | null; openedAt: Date; closedAt: Date | null;
+      openingBalanceCents: number; closingBalanceCents: number | null; varianceCents: number | null; notes?: string | null },
+    summary: DrawerSummary,
+  ): Promise<boolean> {
+    if (!this.email) return false;
+    try {
+      const business = await this.prisma.business.findUnique({
+        where: { id: session.businessId },
+        select: { name: true, shiftReportEmails: true },
+      });
+      const to = shiftReportRecipients(business?.shiftReportEmails);
+      if (!business || to.length === 0) return false;
+      const [store, cashier] = await Promise.all([
+        this.prisma.store.findUnique({ where: { id: session.storeId }, select: { name: true } }),
+        this.prisma.user.findUnique({ where: { id: session.cashierId }, select: { name: true } }),
+      ]);
+      const mail = buildShiftReportEmail({
+        businessName: business.name,
+        storeName: store?.name ?? 'Shop',
+        cashierName: cashier?.name ?? 'Cashier',
+        tillNumber: session.tillNumber,
+        openedAt: session.openedAt,
+        closedAt: session.closedAt ?? new Date(),
+        openingBalanceCents: session.openingBalanceCents,
+        closingBalanceCents: session.closingBalanceCents ?? 0,
+        varianceCents: session.varianceCents ?? 0,
+        notes: session.notes,
+        summary,
+      });
+      return await this.email.send({ to, ...mail });
+    } catch (e) {
+      this.logger.warn(`Shift report email for ${session.businessId} failed: ${String(e)}`);
+      return false;
+    }
+  }
 
   async openSession(data: {
     businessId: string;
@@ -104,11 +150,14 @@ export class CashDrawerService {
       expectedBalanceCents?: number;
       notes?: string;
     },
+    businessId: string,
   ) {
     const existing = await this.prisma.cashDrawerSession.findUnique({
       where: { id: sessionId },
     });
-    if (!existing) throw new NotFoundException('Cash drawer session not found');
+    // Another business's session is "not found". PrismaService already scopes by-id reads to the request's tenant; this
+    // check keeps that true when the service is called outside a request (jobs, tests).
+    if (!existing || existing.businessId !== businessId) throw new NotFoundException('Cash drawer session not found');
     if (existing.status === 'CLOSED') {
       throw new BadRequestException('This session is already closed');
     }
@@ -142,22 +191,24 @@ export class CashDrawerService {
         .catch(() => {});
     }
 
+    void this.sendShiftReport(session, summary);
+
     return { ...session, summary };
   }
 
-  async getCurrentSession(cashierId: string, storeId: string) {
+  async getCurrentSession(cashierId: string, storeId: string, businessId: string) {
     if (!cashierId?.trim() || !storeId?.trim()) return null;
     return this.prisma.cashDrawerSession.findFirst({
-      where: { cashierId, storeId, status: 'OPEN' },
+      where: { businessId, cashierId, storeId, status: 'OPEN' },
       orderBy: { openedAt: 'desc' },
     });
   }
 
-  async getSessionSummary(sessionId: string) {
+  async getSessionSummary(sessionId: string, businessId: string) {
     const session = await this.prisma.cashDrawerSession.findUnique({
       where: { id: sessionId },
     });
-    if (!session) throw new NotFoundException('Cash drawer session not found');
+    if (!session || session.businessId !== businessId) throw new NotFoundException('Cash drawer session not found');
 
     const summary = await this.buildSummary(session);
     // Flattened alongside `summary` so both the drawer screen and the X-report

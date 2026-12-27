@@ -39,7 +39,7 @@ async function claimFromBatch(tx: BatchTx, batch: { id: string; quantityRemainin
 
 async function movement(
   tx: BatchTx,
-  a: { businessId: string; storeId: string; itemId: string; saleId?: string; type: string; source: string },
+  a: { businessId: string; storeId: string; itemId: string; variantId?: string; saleId?: string; type: string; source: string },
   quantity: number,
   batchId?: string,
 ) {
@@ -49,6 +49,7 @@ async function movement(
       businessId: a.businessId,
       storeId: a.storeId,
       itemId: a.itemId,
+      variantId: a.variantId,
       type: a.type,
       quantity,
       saleId: a.saleId,
@@ -74,6 +75,8 @@ export async function drawStock(
     businessId: string;
     storeId: string;
     itemId: string;
+    /** The variant sold, so its own count falls with the item's. */
+    variantId?: string;
     itemName?: string;
     quantity: number;
     saleId?: string;
@@ -85,7 +88,7 @@ export async function drawStock(
 ): Promise<{ slices: BatchSlice[]; unbatched: number }> {
   const qty = roundQty(a.quantity);
   if (!(qty > 0)) return { slices: [], unbatched: 0 };
-  const base = { businessId: a.businessId, storeId: a.storeId, itemId: a.itemId, saleId: a.saleId, type: a.type ?? InventoryMovementType.SALE, source: a.source ?? 'POS' };
+  const base = { businessId: a.businessId, storeId: a.storeId, itemId: a.itemId, variantId: a.variantId, saleId: a.saleId, type: a.type ?? InventoryMovementType.SALE, source: a.source ?? 'POS' };
 
   const slices: BatchSlice[] = [];
   let remaining = qty;
@@ -139,6 +142,7 @@ export async function restoreStock(
     businessId: string;
     storeId: string;
     itemId: string;
+    variantId?: string;
     quantity: number;
     saleId: string;
     type: string;
@@ -147,7 +151,7 @@ export async function restoreStock(
 ): Promise<{ slices: BatchSlice[]; unbatched: number }> {
   const qty = roundQty(a.quantity);
   if (!(qty > 0)) return { slices: [], unbatched: 0 };
-  const base = { businessId: a.businessId, storeId: a.storeId, itemId: a.itemId, saleId: a.saleId, type: a.type, source: a.source ?? 'POS' };
+  const base = { businessId: a.businessId, storeId: a.storeId, itemId: a.itemId, variantId: a.variantId, saleId: a.saleId, type: a.type, source: a.source ?? 'POS' };
 
   // What this sale still has out of each batch: every movement against the sale and item, signed.
   const rows = await tx.inventoryMovement.findMany({

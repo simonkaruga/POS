@@ -37,7 +37,7 @@ services:
       - key: RESEND_API_KEY
         sync: false           # from resend.com/api-keys
       - key: EMAIL_FROM
-        sync: false           # e.g. "Faida POS <receipts@yourdomain.com>" (verified Resend domain)
+        sync: false           # e.g. "Avi POS <receipts@yourdomain.com>" (verified Resend domain)
       # ── Paystack billing — REQUIRED for subscriptions + affiliate commissions ──
       - key: PAYSTACK_SECRET_KEY
         sync: false

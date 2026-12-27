@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "🚀 Faida POS - Complete Setup & Start"
+echo "🚀 Avi POS - Complete Setup & Start"
 echo "======================================"
 echo ""
 

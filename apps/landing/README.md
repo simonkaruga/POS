@@ -1,4 +1,4 @@
-# Faida POS — Landing Site
+# Avi POS — Landing Site
 
 The public marketing site and HTML user manual. Plain static HTML — **no build step,
 no framework, no dependencies**.
@@ -22,7 +22,7 @@ Assets (`favicon.png`, `posfav.png`, images) sit alongside the pages.
 
 ## Look
 
-Light Cloud with Faida Blue, the same as the web app. Every page links `tokens.css`, which is
+Light Cloud with Roman red, the same as the web app. Every page links `tokens.css`, which is
 **generated** from [`design/tokens.json`](../../design/tokens.json) by `npm run tokens` (never edit it, and do not
 put a `:root` colour block back in a page). Write colours as `var(--accent)`, `var(--text)`, `var(--green)`; the
 older names (`--bg2`, `--blue`, `--text2`...) are kept as aliases. The user manual gets the same variables from
@@ -45,6 +45,17 @@ the two drifted badly — the HTML mentioned franchise 14 times while the markdo
 mentioned it at all. One generated source removes that failure mode.
 
 Only the **user** guide is published here. The admin and super-admin guides are not.
+
+---
+
+## Published inside the web app at /welcome/
+
+The web app's build copies these pages to `/welcome/` (the `landingSite` plugin in
+[`apps/web/vite.config.ts`](../web/vite.config.ts)), and a first-time browser visitor at `/` is sent there before
+signing in. The desktop app, an installed PWA and any device that has signed in before still open on sign-in
+(see [`apps/web/src/lib/landingGate.ts`](../web/src/lib/landingGate.ts)). Links to the app's origin become same-site
+links (`/login`, `/login?mode=register`) in that copy. `.md` and `.mjs` files are not published. `npm run dev` in
+apps/web serves the same copy at http://localhost:3005/welcome/.
 
 ---
 

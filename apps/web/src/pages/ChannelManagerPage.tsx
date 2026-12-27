@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Globe, BedDouble, X, Loader2, RefreshCw, Copy, Check } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/auth';
+import CalendarSyncPanel from '../components/hotel/CalendarSyncPanel';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -77,7 +78,7 @@ export default function ChannelManagerPage() {
   const storeId = user?.storeId ?? '';
   const qc = useQueryClient();
 
-  const [tab, setTab] = useState<'bookings' | 'settings'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'calendars' | 'settings'>('calendars');
   const [channelFilter, setChannelFilter] = useState<Channel | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<BookingStatus | 'ALL'>('ALL');
   const [assignModal, setAssignModal] = useState<ChannelBooking | null>(null);
@@ -110,7 +111,7 @@ export default function ChannelManagerPage() {
   });
 
   function copyWebhook(channel: string) {
-    const url = `https://api.faidapos.com/api/v1/integrations/channel/webhook/${channel.toLowerCase()}?businessId=${businessId}&storeId=${storeId}`;
+    const url = `https://api.avipos.co.ke/api/v1/integrations/channel/webhook/${channel.toLowerCase()}?businessId=${businessId}&storeId=${storeId}`;
     navigator.clipboard.writeText(url);
     setCopiedChannel(channel);
     setTimeout(() => setCopiedChannel(null), 2000);
@@ -142,7 +143,7 @@ export default function ChannelManagerPage() {
 
       {/* Tabs */}
       <div className="flex overflow-x-auto [&>button]:shrink-0 [&>button]:whitespace-nowrap gap-1 mb-6 border-b border-gray-200 dark:border-gray-700">
-        {(['bookings', 'settings'] as const).map((t) => (
+        {(['calendars', 'bookings', 'settings'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -152,10 +153,12 @@ export default function ChannelManagerPage() {
                 : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
             }`}
           >
-            {t === 'bookings' ? 'Bookings' : 'Settings'}
+            {t === 'calendars' ? 'Calendar sync' : t === 'bookings' ? 'Webhook bookings' : 'Settings'}
           </button>
         ))}
       </div>
+
+      {tab === 'calendars' && <CalendarSyncPanel />}
 
       {/* Bookings tab */}
       {tab === 'bookings' && (
@@ -269,7 +272,7 @@ export default function ChannelManagerPage() {
             Configure these webhook URLs in your OTA extranet to receive bookings automatically.
           </p>
           {CHANNELS.map((ch) => {
-            const url = `https://api.faidapos.com/api/v1/integrations/channel/webhook/${ch.value.toLowerCase()}?businessId=${businessId}&storeId=${storeId}`;
+            const url = `https://api.avipos.co.ke/api/v1/integrations/channel/webhook/${ch.value.toLowerCase()}?businessId=${businessId}&storeId=${storeId}`;
             const copied = copiedChannel === ch.value;
             return (
               <div key={ch.value} className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5">

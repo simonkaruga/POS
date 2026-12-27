@@ -64,7 +64,7 @@ export function loadConfig(file: string): ServerConfig | null {
   if (!fs.existsSync(file)) return null;
   const cfg = JSON.parse(fs.readFileSync(file, 'utf8')) as ServerConfig;
   if (cfg.version !== 1 || !cfg.dbPassword || !cfg.jwtSecret || !/^[0-9a-f]{64}$/i.test(cfg.encryptionKey)) {
-    throw new Error(`${file} is damaged or from a newer version of Faida. Restore it from a backup; do not delete it, the database cannot be read without it.`);
+    throw new Error(`${file} is damaged or from a newer version of Avi. Restore it from a backup; do not delete it, the database cannot be read without it.`);
   }
   return cfg;
 }

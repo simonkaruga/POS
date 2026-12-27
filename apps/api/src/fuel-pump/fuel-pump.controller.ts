@@ -1,10 +1,11 @@
 import { Feature } from '@pos/shared';
 import { RequiresFeature } from '../auth/subscription.guard';
-import { Controller, Get, Post, Patch, Body, Param, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import type { AuthUser } from '../auth/auth.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FuelPumpService } from './fuel-pump.service';
+import { FuelPriceService, nextEpraEffectiveAt } from './fuel-price.service';
 import { FuelPumpGateway } from './fuel-pump.gateway';
 
 type Authed = Request & { user: AuthUser };
@@ -13,7 +14,7 @@ type Authed = Request & { user: AuthUser };
 @RequiresFeature(Feature.FUEL_PUMP)
 @Controller('fuel-pump')
 export class FuelPumpController {
-  constructor(private svc: FuelPumpService, private gateway: FuelPumpGateway) {}
+  constructor(private svc: FuelPumpService, private gateway: FuelPumpGateway, private prices: FuelPriceService) {}
 
   // ── TCP status ─────────────────────────────────────────────────────────────
   @Get('tcp-status')
@@ -33,8 +34,34 @@ export class FuelPumpController {
   }
 
   @Patch('grades/:id')
-  updateGrade(@Param('id') id: string, @Body() dto: any, @Req() req: Authed) {
-    return this.svc.updateGrade(id, req.user.businessId, dto);
+  async updateGrade(@Param('id') id: string, @Body() dto: any, @Req() req: Authed) {
+    const before = dto?.pricePerLitreCents !== undefined ? await this.svc.gradePrice(id, req.user.businessId) : null;
+    const updated = await this.svc.updateGrade(id, req.user.businessId, dto);
+    if (before) await this.prices.recordImmediate(req.user.businessId, before, before.pricePerLitreCents, updated.pricePerLitreCents, req.user.id);
+    return updated;
+  }
+
+  // ── Pump prices: scheduled changes (EPRA, the 15th) and history ─────────────
+
+  @Get('price-changes')
+  listPriceChanges(@Req() req: Authed, @Query('storeId') storeId?: string) {
+    return this.prices.list(req.user.businessId, storeId);
+  }
+
+  /** When EPRA's next prices take effect (00:00 Kenya time on the 15th), for the form's default. */
+  @Get('price-changes/next-epra')
+  nextEpra() {
+    return { effectiveAt: nextEpraEffectiveAt().toISOString() };
+  }
+
+  @Post('price-changes')
+  schedulePriceChanges(@Body() dto: any, @Req() req: Authed) {
+    return this.prices.schedule(req.user.businessId, req.user.id, dto);
+  }
+
+  @Delete('price-changes/:id')
+  cancelPriceChange(@Param('id') id: string, @Req() req: Authed) {
+    return this.prices.cancel(req.user.businessId, id);
   }
 
   // ── Pumps ─────────────────────────────────────────────────────────────────

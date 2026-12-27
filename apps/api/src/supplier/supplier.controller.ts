@@ -21,6 +21,7 @@ export class SupplierController {
     address?: string;
     paymentTerms?: string;
     creditLimitCents?: number;
+    kraPin?: string | null;
   }) {
     return this.supplierService.create(data);
   }
@@ -278,6 +279,7 @@ export class SupplierController {
     address: string;
     paymentTerms: string;
     creditLimitCents: number;
+    kraPin: string | null;
   }>) {
     return this.supplierService.update(id, data);
   }

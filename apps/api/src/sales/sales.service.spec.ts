@@ -831,3 +831,40 @@ describe('SalesService.createSale stock that must not go below zero', () => {
     expect(queryRaw).not.toHaveBeenCalled();
   });
 });
+
+describe('SalesService.createSale free-plan sale counter', () => {
+  async function sellAs(business: Record<string, unknown>) {
+    const deps = makeDeps();
+    const store = makeStore({ business: { taxType: 'VAT', serviceChargeRate: 0, negativePolicyDefault: 'ALLOW', ...business } });
+    deps.prisma.store.findUnique.mockResolvedValue(store);
+    deps.prisma.item.findMany.mockResolvedValue([makeItem({ retailPriceCents: 50000 })]);
+    deps.prisma.sale.count.mockResolvedValue(4);
+    deps.prisma.$transaction.mockImplementation(async (fn: any) => {
+      deps.prisma.store.update.mockResolvedValue({ ...store, receiptSequence: 1 });
+      deps.prisma.sale.create.mockImplementation(async ({ data }: any) => ({ id: 'sale-001', receiptNumber: 'R1', totalCents: data.totalCents, items: [], payments: [] }));
+      deps.prisma.inventoryMovement.create.mockResolvedValue({});
+      return fn(deps.prisma);
+    });
+    const svc = makeService(deps as any);
+    const result: any = await (svc as any).createSale('biz-001', { ...BASE_DTO, payments: [{ method: 'CASH', amountCents: 100000 }], serviceChargeCents: 0 });
+    return { result, deps };
+  }
+
+  it('does not count a running trial against the free 200 sales, since a trial is the full system', async () => {
+    const ends = new Date(Date.now() + 7 * 86400000);
+    const { result, deps } = await sellAs({ subscriptionTier: 'FREE', subscriptionStatus: 'TRIAL', trialEndsAt: ends });
+    expect(deps.prisma.sale.count).not.toHaveBeenCalled();
+    expect(result.monthlyTxCount).toBeNull();
+  });
+
+  it('counts sales on the free plan', async () => {
+    const { result } = await sellAs({ subscriptionTier: 'FREE', subscriptionStatus: 'ACTIVE' });
+    expect(result.monthlyTxCount).toBe(5);
+    expect(result.freeTxLimit).toBe(200);
+  });
+
+  it('counts sales once a trial has run out', async () => {
+    const { result } = await sellAs({ subscriptionTier: 'FREE', subscriptionStatus: 'TRIAL', trialEndsAt: new Date(Date.now() - 86400000) });
+    expect(result.monthlyTxCount).toBe(5);
+  });
+});

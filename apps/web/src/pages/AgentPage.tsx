@@ -838,7 +838,8 @@ function HomeScreen({ user, businessId, onNavigate }: { user: { id: string; name
           </div>
           <div className="space-y-2">
             {stats.recentOrders.slice(0, 5).map(order => (
-              <OrderCard key={order.id} order={order} onClick={() => {}} />
+              // The dashboard only has summaries (no lines), so a tap opens Order History, where the full order loads.
+              <OrderCard key={order.id} order={order} onClick={() => onNavigate('order-history')} />
             ))}
           </div>
         </div>

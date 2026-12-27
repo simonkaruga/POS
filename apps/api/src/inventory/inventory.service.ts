@@ -105,6 +105,7 @@ export class InventoryService {
       saleId?: string;
       batchId?: string;
       grnId?: string;
+      variantId?: string;
       source?: string;
     },
     tx?: PrismaTx,
@@ -121,14 +122,15 @@ export class InventoryService {
         saleId: data.saleId,
         batchId: data.batchId,
         grnId: data.grnId,
+        variantId: data.variantId,
         source: data.source ?? 'POS',
       },
     });
   }
 
-  async getVariantStockLevel(variantId: string, storeId: string) {
+  async getVariantStockLevel(variantId: string, storeId: string, businessId?: string) {
     const movements = await this.prisma.inventoryMovement.findMany({
-      where: { variantId, storeId },
+      where: { variantId, storeId, ...(businessId ? { businessId } : {}) },
     });
     const stock = roundQty(movements.reduce((s, m) => s + m.quantity, 0));
     return { variantId, storeId, stock };
@@ -138,11 +140,45 @@ export class InventoryService {
     itemId: string,
     storeId: string,
     limit = 50,
+    businessId?: string,
   ): Promise<Prisma.InventoryMovementGetPayload<object>[]> {
     return this.prisma.inventoryMovement.findMany({
-      where: { itemId, storeId },
+      where: { itemId, storeId, ...(businessId ? { businessId } : {}) },
       orderBy: { createdAt: 'desc' },
       take: limit,
+    });
+  }
+
+  /**
+   * A hand adjustment of stock (a count, a delivery, a breakage). The item must be one of this business's, and a
+   * variant one of that item's: the ids come from the client, and a movement against another shop's item would
+   * change that shop's count.
+   */
+  async createAdjustment(data: {
+    itemId: string;
+    storeId: string;
+    businessId: string;
+    type: InventoryMovementType;
+    quantity: number;
+    variantId?: string;
+  }): Promise<void> {
+    const qty = Number(data.quantity);
+    if (!Number.isFinite(qty) || qty === 0) throw new BadRequestException('Enter a quantity other than zero');
+    const item = await this.prisma.item.findFirst({ where: { id: data.itemId, businessId: data.businessId }, select: { id: true } });
+    if (!item) throw new BadRequestException('Item not found');
+    const store = await this.prisma.store.findFirst({ where: { id: data.storeId, businessId: data.businessId }, select: { id: true } });
+    if (!store) throw new BadRequestException('Choose the store whose stock this is');
+    if (data.variantId) {
+      const variant = await this.prisma.itemVariant.findFirst({ where: { id: data.variantId, itemId: item.id }, select: { id: true } });
+      if (!variant) throw new BadRequestException('That size or colour is not set up for this item');
+    }
+    await this.createMovement({
+      itemId: item.id,
+      storeId: store.id,
+      businessId: data.businessId,
+      type: data.type,
+      quantity: roundQty(qty),
+      variantId: data.variantId || undefined,
     });
   }
 }

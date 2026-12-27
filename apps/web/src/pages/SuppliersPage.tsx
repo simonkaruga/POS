@@ -22,6 +22,7 @@ interface Supplier {
   address?: string;
   paymentTerms?: string;
   creditLimitCents?: number;
+  kraPin?: string | null;
   outstandingBalanceCents: number;
 }
 
@@ -1204,7 +1205,7 @@ export default function SuppliersPage() {
   const [selectedPO, setSelectedPO] = useState<PurchaseOrder | null>(null);
   const [poStatusFilter, setPOStatusFilter] = useState('ALL');
   const [supplierForm, setSupplierForm] = useState({
-    name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '',
+    name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '', kraPin: '',
   });
   const [formError, setFormError] = useState('');
 
@@ -1411,11 +1412,12 @@ export default function SuppliersPage() {
         creditLimitCents: supplierForm.creditLimit
           ? Math.round(parseFloat(supplierForm.creditLimit) * 100)
           : undefined,
+        kraPin: supplierForm.kraPin.trim() || null,
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['suppliers'] });
       setShowAddSupplier(false);
-      setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '' });
+      setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '', kraPin: '' });
       setFormError('');
     },
     onError: (err) => setFormError(err instanceof Error ? err.message : 'Failed'),
@@ -1433,11 +1435,12 @@ export default function SuppliersPage() {
         creditLimitCents: supplierForm.creditLimit
           ? Math.round(parseFloat(supplierForm.creditLimit) * 100)
           : undefined,
+        kraPin: supplierForm.kraPin.trim() || null,
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['suppliers'] });
       setEditingSupplier(null);
-      setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '' });
+      setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '', kraPin: '' });
       setFormError('');
     },
     onError: (err) => setFormError(err instanceof Error ? err.message : 'Failed'),
@@ -1574,7 +1577,7 @@ export default function SuppliersPage() {
                     <Pencil className="w-4 h-4 text-blue-600" />
                     Edit Supplier — {editingSupplier.name}
                   </h2>
-                  <button onClick={() => { setEditingSupplier(null); setFormError(''); setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '' }); }} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Close">
+                  <button onClick={() => { setEditingSupplier(null); setFormError(''); setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '', kraPin: '' }); }} className="p-1 hover:bg-gray-100 rounded-lg" aria-label="Close">
                     <X className="w-5 h-5 text-gray-500" />
                   </button>
                 </div>
@@ -1612,6 +1615,17 @@ export default function SuppliersPage() {
                       placeholder="sales@supplier.co.ke"
                       className="w-full border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">KRA PIN</label>
+                    <input
+                      value={supplierForm.kraPin}
+                      onChange={(e) => setSupplierForm({ ...supplierForm, kraPin: e.target.value.toUpperCase() })}
+                      placeholder="P051234567A"
+                      maxLength={11}
+                      className="w-full border rounded-xl px-3 py-2 text-sm font-mono uppercase focus:ring-2 focus:ring-blue-500"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Links this supplier's eTIMS invoices to it automatically.</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Payment Terms</label>
@@ -1658,7 +1672,7 @@ export default function SuppliersPage() {
                     Save Changes
                   </button>
                   <button
-                    onClick={() => { setEditingSupplier(null); setFormError(''); setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '' }); }}
+                    onClick={() => { setEditingSupplier(null); setFormError(''); setSupplierForm({ name: '', contact: '', phone: '', email: '', address: '', paymentTerms: '', creditLimit: '', kraPin: '' }); }}
                     className="px-6 py-2.5 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50"
                   >
                     Cancel
@@ -1709,6 +1723,17 @@ export default function SuppliersPage() {
                       placeholder="sales@supplier.co.ke"
                       className="w-full border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">KRA PIN</label>
+                    <input
+                      value={supplierForm.kraPin}
+                      onChange={(e) => setSupplierForm({ ...supplierForm, kraPin: e.target.value.toUpperCase() })}
+                      placeholder="P051234567A"
+                      maxLength={11}
+                      className="w-full border rounded-xl px-3 py-2 text-sm font-mono uppercase focus:ring-2 focus:ring-blue-500"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Links this supplier's eTIMS invoices to it automatically.</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Payment Terms</label>
@@ -1823,6 +1848,7 @@ export default function SuppliersPage() {
                                 address: s.address ?? '',
                                 paymentTerms: s.paymentTerms ?? '',
                                 creditLimit: s.creditLimitCents ? String(s.creditLimitCents / 100) : '',
+                                kraPin: s.kraPin ?? '',
                               });
                               setFormError('');
                             }}

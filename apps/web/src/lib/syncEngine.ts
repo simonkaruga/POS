@@ -57,6 +57,7 @@ export async function refreshItemsCache(businessId: string, storeId: string): Pr
       totApplicable: Boolean(item.totApplicable),
       trackStock: Boolean(item.trackStock),
       currentStock: item.currentStock as number ?? 0,
+      variants: Array.isArray(item.variants) ? (item.variants as CachedItem['variants']) : undefined,
       syncedAt: Date.now(),
     }));
     await cacheItems(cached);

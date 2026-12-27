@@ -1,5 +1,5 @@
 /**
- * Licensing on real software: the real API on a real PostgreSQL, talking to a stand-in Faida licence server that signs with
+ * Licensing on real software: the real API on a real PostgreSQL, talking to a stand-in Avi licence server that signs with
  * a key made for this test. Skips itself like supervisor.integration.test.ts unless FAIDA_PG_BIN is set and the API is built.
  *
  * What it proves, end to end: a key entered by the owner becomes a signed licence that the app checks with only the public

@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Setup Guide — Get Started with Faida POS</title>
-  <meta name="description" content="Step-by-step guide to set up Faida POS for your business — from account creation to your first sale." />
+  <title>Setup Guide — Get Started with Avi POS</title>
+  <meta name="description" content="Step-by-step guide to set up Avi POS for your business — from account creation to your first sale." />
   <link rel="icon" type="image/png" href="posfav.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="roman.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -18,7 +19,7 @@
     a:hover { text-decoration: underline; }
     .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
     .container-doc { max-width: 860px; margin: 0 auto; padding: 0 24px; }
-    nav { position: sticky; top: 0; z-index: 100; background: rgba(240,242,245,.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+    nav { position: sticky; top: 0; z-index: 100; background: rgba(251,246,239,.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
     .nav-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; }
     .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
     .nav-logo-text { font-size: 1.125rem; font-weight: 800; letter-spacing: -.3px; color: var(--text); }
@@ -55,9 +56,9 @@
     .doc-toc li { margin-bottom: 2px; }
     .doc-toc a { font-size: .8125rem; color: var(--text3); text-decoration: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent; transition: all .15s; }
     .doc-toc a:hover { color: var(--text2); background: rgba(21,18,31,.04); }
-    .doc-toc a.active { color: var(--blue2); border-left-color: var(--blue); background: rgba(31,107,255,.06); }
+    .doc-toc a.active { color: var(--blue2); border-left-color: var(--blue); background: rgba(163,51,43,.06); }
     .doc-toc .toc-num { width: 20px; height: 20px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: .625rem; font-weight: 800; flex-shrink: 0; }
-    .toc-cta { margin-top: 28px; padding: 16px; background: rgba(31,107,255,.07); border: 1px solid rgba(31,107,255,.2); border-radius: 10px; }
+    .toc-cta { margin-top: 28px; padding: 16px; background: rgba(163,51,43,.07); border: 1px solid rgba(163,51,43,.2); border-radius: 10px; }
     .toc-cta p { font-size: .8125rem; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
     .toc-cta .btn-primary, .toc-cta .btn-primary:hover { color: #fff; }
 
@@ -85,7 +86,7 @@
     .warn-box .tip-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
     .warn-box p { margin: 0; font-size: .875rem; color: var(--text2); line-height: 1.6; }
     .warn-box strong { color: var(--amber); }
-    .info-box { background: rgba(31,107,255,.06); border: 1px solid rgba(31,107,255,.2); border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
+    .info-box { background: rgba(163,51,43,.06); border: 1px solid rgba(163,51,43,.2); border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
     .info-box p { margin: 0; font-size: .875rem; color: var(--text2); line-height: 1.6; }
     .info-box strong { color: var(--blue2); }
 
@@ -128,8 +129,8 @@
 <nav id="main-nav">
   <div class="container nav-inner">
     <a href="index.html" class="nav-logo">
-      <img src="posfav.png" alt="Faida" style="width:34px;height:34px;object-fit:contain;border-radius:9px;">
-      <div class="nav-logo-text">Faida<span> POS</span></div>
+      <img src="posfav.png" alt="Avi" style="width:34px;height:34px;object-fit:contain;border-radius:9px;">
+      <div class="nav-logo-text">Avi<span> POS</span></div>
     </a>
     <ul class="nav-links hide-mobile">
       <li><a href="index.html#features">Features</a></li>
@@ -172,7 +173,7 @@
       <span>Setup Guide</span>
     </div>
     <h1>Setup Guide</h1>
-    <p class="page-hero-sub">From account creation to your first KRA-compliant sale — follow these 8 steps to get Faida POS running for your business.</p>
+    <p class="page-hero-sub">From account creation to your first KRA-compliant sale — follow these 8 steps to get Avi POS running for your business.</p>
     <div class="page-meta">
       <div class="page-meta-item"><div class="page-meta-dot"></div>~20 minutes to complete</div>
       <div class="page-meta-item"><div class="page-meta-dot"></div>No technical knowledge required</div>
@@ -198,7 +199,7 @@
         <li><a href="#step-8"><span class="toc-num">8</span>Reports</a></li>
       </ul>
       <div class="toc-cta">
-        <p>Haven't signed up yet? Start your 30-day free trial.</p>
+        <p>Haven't signed up yet? Start your 14-day free trial.</p>
         <a href="https://faida-pos.vercel.app/setup" class="btn btn-primary" style="width:100%;justify-content:center;font-size:.8125rem;padding:9px 16px;">Create Account →</a>
       </div>
     </aside>
@@ -226,7 +227,7 @@
           <p>After registration, you'll be logged in automatically as the <strong>Owner</strong> — the highest-privilege role. Only the Owner can access Settings, add users, and configure integrations.</p>
           <div class="tip-box">
             <span class="tip-icon">💡</span>
-            <p><strong>Tip:</strong> You get a <strong>30-day free trial</strong> with full access to all features on any plan. No credit card is needed to start — you can explore everything before committing.</p>
+            <p><strong>Tip:</strong> You get a <strong>14-day free trial</strong> with full access to all features on any plan. No credit card is needed to start — you can explore everything before committing.</p>
           </div>
         </div>
       </div>
@@ -270,23 +271,23 @@
           </div>
         </div>
         <div class="step-body">
-          <p>Faida submits every invoice to KRA automatically. To enable this, you need credentials from the KRA iTax portal:</p>
+          <p>Avi submits every invoice to KRA automatically. To enable this, you need credentials from the KRA iTax portal:</p>
           <ol>
             <li>Log in to <a href="https://itax.kra.go.ke" target="_blank" rel="noopener">itax.kra.go.ke</a></li>
             <li>Navigate to <strong>eTIMS → Device Management → Register Device</strong></li>
             <li>Register a new Virtual Sales Control Unit (VSCU)</li>
             <li>Note your <strong>BHF ID</strong> (Branch ID), <strong>TIN</strong> (your KRA PIN), and <strong>CMC Key</strong></li>
           </ol>
-          <p>Then in Faida, go to <strong>Settings → KRA eTIMS</strong> and enter:</p>
+          <p>Then in Avi, go to <strong>Settings → KRA eTIMS</strong> and enter:</p>
           <ul>
             <li><strong>BHF ID</strong> — your Branch ID from KRA (e.g. <code>000</code> for head office)</li>
             <li><strong>TIN</strong> — your KRA PIN (e.g. <code>P051234567M</code>)</li>
             <li><strong>CMC Key</strong> — the device communication key from KRA</li>
           </ul>
-          <p>Click <strong>Save &amp; Test Connection</strong>. Faida will verify the credentials with KRA. Once confirmed, every checkout will auto-submit to eTIMS.</p>
+          <p>Click <strong>Save &amp; Test Connection</strong>. Avi will verify the credentials with KRA. Once confirmed, every checkout will auto-submit to eTIMS.</p>
           <div class="tip-box">
             <span class="tip-icon">✅</span>
-            <p><strong>What happens after each sale:</strong> Faida submits the invoice in the background. The receipt prints with a KRA control number. If the internet is down, the invoice is queued and submitted automatically when connectivity is restored — the receipt shows a "PENDING KRA SUBMISSION" watermark until then.</p>
+            <p><strong>What happens after each sale:</strong> Avi submits the invoice in the background. The receipt prints with a KRA control number. If the internet is down, the invoice is queued and submitted automatically when connectivity is restored — the receipt shows a "PENDING KRA SUBMISSION" watermark until then.</p>
           </div>
         </div>
       </div>
@@ -308,9 +309,9 @@
             <li>Create an app and go live (requires Safaricom business verification)</li>
             <li>Obtain your <strong>Consumer Key</strong>, <strong>Consumer Secret</strong>, <strong>Business Shortcode</strong>, and <strong>Passkey</strong></li>
           </ol>
-          <p>In Faida go to <strong>Settings → M-Pesa</strong> and enter these credentials. Your M-Pesa keys are <strong>encrypted with AES-256-CBC</strong> before storage — they are never accessible in plaintext after saving.</p>
+          <p>In Avi go to <strong>Settings → M-Pesa</strong> and enter these credentials. Your M-Pesa keys are <strong>encrypted with AES-256-CBC</strong> before storage — they are never accessible in plaintext after saving.</p>
           <div class="info-box">
-            <p><strong>Don't have Daraja yet?</strong> You can still use Faida — M-Pesa is optional. Cash, bank transfer, Paystack card, and gift cards work without Daraja credentials. You can add M-Pesa later once your Daraja account is approved.</p>
+            <p><strong>Don't have Daraja yet?</strong> You can still use Avi — M-Pesa is optional. Cash, bank transfer, Paystack card, and gift cards work without Daraja credentials. You can add M-Pesa later once your Daraja account is approved.</p>
           </div>
         </div>
       </div>
@@ -358,7 +359,7 @@
           </div>
         </div>
         <div class="step-body">
-          <p>Faida has 4 built-in roles with different permission levels:</p>
+          <p>Avi has 4 built-in roles with different permission levels:</p>
           <ul>
             <li><strong>Owner</strong> — full access: settings, users, reports, all data</li>
             <li><strong>Manager</strong> — POS, inventory, reports, HR; cannot change business settings</li>
@@ -444,10 +445,10 @@
           </div>
           <div style="margin-top:28px;padding:24px;background:var(--bg2);border:1px solid rgba(22,101,52,.2);border-radius:12px;">
             <p style="font-size:1rem;font-weight:700;color:var(--green);margin-bottom:8px;">🎉 You're all set!</p>
-            <p style="font-size:.9375rem;color:var(--text2);margin-bottom:16px;line-height:1.65;">Your Faida POS is now fully configured. You're accepting KRA-compliant sales, collecting M-Pesa payments, and tracking your inventory — all from one platform.</p>
+            <p style="font-size:.9375rem;color:var(--text2);margin-bottom:16px;line-height:1.65;">Your Avi POS is now fully configured. You're accepting KRA-compliant sales, collecting M-Pesa payments, and tracking your inventory — all from one platform.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
               <a href="https://faida-pos.vercel.app/setup" class="btn btn-primary">Start Free Trial →</a>
-              <a href="mailto:support@faidapos.co.ke" class="btn btn-ghost">Contact Support</a>
+              <a href="mailto:support@avipos.co.ke" class="btn btn-ghost">Contact Support</a>
             </div>
           </div>
         </div>
@@ -462,8 +463,8 @@
     <div class="footer-top">
       <div>
         <div class="footer-brand-logo">
-          <img src="posfav.png" alt="Faida" style="width:32px;height:32px;object-fit:contain;border-radius:8px;">
-          <div class="footer-brand-name">Faida POS</div>
+          <img src="posfav.png" alt="Avi" style="width:32px;height:32px;object-fit:contain;border-radius:8px;">
+          <div class="footer-brand-name">Avi POS</div>
         </div>
         <p class="footer-desc">Kenya's most complete KRA eTIMS-compliant point of sale platform. Offline-first, M-Pesa integrated, built for serious business.</p>
       </div>
@@ -487,7 +488,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span class="footer-copy">© 2026 Faida Systems. All rights reserved. Built in 🇰🇪 Kenya.</span>
+      <span class="footer-copy">© 2026 Avinaya Solutions Limited. All rights reserved. Built in 🇰🇪 Kenya.</span>
       <div class="footer-badges">
         <span class="fbadge">🇰🇪 Made for Kenya</span>
         <span class="fbadge">KRA eTIMS Ready</span>

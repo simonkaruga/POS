@@ -31,6 +31,8 @@ export function useBusinessModules() {
     posMode: data?.posMode ?? 'RETAIL',
     modules,
     restaurant: hasRestaurantAccess(data?.posMode, data?.enabledModules),
+    /** False until the settings have arrived, so a screen does not flash "switched off" while loading. */
+    loaded: data !== undefined,
   };
 }
 

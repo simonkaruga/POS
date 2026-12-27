@@ -90,9 +90,9 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-  # ── Faida POS Cashier App ────────────────────────────────────────────────────
+  # ── Avi POS Cashier App ────────────────────────────────────────────────────
   build-pos:
-    name: Android — Faida POS (Cashier)
+    name: Android — Avi POS (Cashier)
     if: >
       github.event.inputs.app == 'all' ||
       github.event.inputs.app == 'mobile-pos' ||
@@ -172,15 +172,15 @@ jobs:
 
       - name: Add download link to job summary
         run: |
-          echo "## Faida POS Cashier APK" >> $GITHUB_STEP_SUMMARY
+          echo "## Avi POS Cashier APK" >> $GITHUB_STEP_SUMMARY
           echo "Build: \`${{ github.ref_name || 'manual' }}\`" >> $GITHUB_STEP_SUMMARY
           echo "Profile: \`${{ github.event.inputs.profile || 'preview' }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Download the APK from the **Artifacts** section of this workflow run." >> $GITHUB_STEP_SUMMARY
 
-  # ── Faida Order (Customer Self-Service) App ──────────────────────────────────
+  # ── Avi Order (Customer Self-Service) App ──────────────────────────────────
   build-customer:
-    name: Android — Faida Order (Customer)
+    name: Android — Avi Order (Customer)
     if: >
       github.event.inputs.app == 'all' ||
       github.event.inputs.app == 'mobile-customer' ||
@@ -260,12 +260,12 @@ jobs:
 
       - name: Add download link to job summary
         run: |
-          echo "## Faida Order (Customer) APK" >> $GITHUB_STEP_SUMMARY
+          echo "## Avi Order (Customer) APK" >> $GITHUB_STEP_SUMMARY
           echo "Download the APK from the **Artifacts** section of this workflow run." >> $GITHUB_STEP_SUMMARY
 
-  # ── Faida Driver App ─────────────────────────────────────────────────────────
+  # ── Avi Driver App ─────────────────────────────────────────────────────────
   build-driver:
-    name: Android — Faida Driver
+    name: Android — Avi Driver
     if: >
       github.event.inputs.app == 'all' ||
       github.event.inputs.app == 'mobile-driver' ||
@@ -345,12 +345,12 @@ jobs:
 
       - name: Add download link to job summary
         run: |
-          echo "## Faida Driver APK" >> $GITHUB_STEP_SUMMARY
+          echo "## Avi Driver APK" >> $GITHUB_STEP_SUMMARY
           echo "Download the APK from the **Artifacts** section of this workflow run." >> $GITHUB_STEP_SUMMARY
 
-  # ── Faida Agent App (Field Sales) ────────────────────────────────────────────
+  # ── Avi Agent App (Field Sales) ────────────────────────────────────────────
   build-agent:
-    name: Android — Faida Agent
+    name: Android — Avi Agent
     if: >
       github.event.inputs.app == 'all' ||
       github.event.inputs.app == 'mobile-agent' ||
@@ -393,7 +393,7 @@ jobs:
         working-directory: apps/mobile-agent
         run: rm -rf android ios .expo
 
-      # No extra.eas.projectId is committed (the Faida apps are not linked to an Expo
+      # No extra.eas.projectId is committed (the Avi apps are not linked to an Expo
       # project yet). With EXPO_TOKEN set to YOUR Expo account, the first run creates
       # the project under that account; later runs link it by owner+slug. To skip this
       # step, run `eas init` locally once and commit app.json.
@@ -434,7 +434,7 @@ jobs:
 
       - name: Add download link to job summary
         run: |
-          echo "## Faida Agent APK" >> $GITHUB_STEP_SUMMARY
+          echo "## Avi Agent APK" >> $GITHUB_STEP_SUMMARY
           echo "Download the APK from the **Artifacts** section of this workflow run." >> $GITHUB_STEP_SUMMARY
 
   # ── Publish: create/update rolling mobile-latest GitHub Release ───────────────
@@ -477,7 +477,7 @@ jobs:
           echo "mobile-latest does not exist yet — creating it"
           gh release create mobile-latest \
             --repo simonkaruga/POS \
-            --title "Faida Mobile Apps — Latest Build" \
+            --title "Avi Mobile Apps — Latest Build" \
             --notes "Populated by the Mobile Apps Release workflow." \
             --latest=false
 
@@ -498,19 +498,19 @@ jobs:
         run: |
           gh release edit mobile-latest \
             --repo simonkaruga/POS \
-            --title "Faida Mobile Apps — Latest Build" \
+            --title "Avi Mobile Apps — Latest Build" \
             --notes "$(cat <<'EOF'
-          ## Faida Mobile Apps — Latest Build
+          ## Avi Mobile Apps — Latest Build
 
           Auto-updated every time a new `mobile-v*` tag is pushed.
 
           ### Direct Download Links
           | App | Platform | Link |
           |-----|----------|------|
-          | **Faida POS** (Cashier) | Android | [faida-pos-cashier.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-pos-cashier.apk) |
-          | **Faida Order** (Customer) | Android | [faida-order-customer.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-order-customer.apk) |
-          | **Faida Driver** | Android | [faida-driver.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-driver.apk) |
-          | **Faida Agent** (Field Sales) | Android | [faida-agent.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-agent.apk) |
+          | **Avi POS** (Cashier) | Android | [faida-pos-cashier.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-pos-cashier.apk) |
+          | **Avi Order** (Customer) | Android | [faida-order-customer.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-order-customer.apk) |
+          | **Avi Driver** | Android | [faida-driver.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-driver.apk) |
+          | **Avi Agent** (Field Sales) | Android | [faida-agent.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-agent.apk) |
 
           ### Install on Android
           1. Download the APK on your Android phone
@@ -529,7 +529,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| App | Download |" >> $GITHUB_STEP_SUMMARY
           echo "|-----|----------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Faida POS (Cashier) | [faida-pos-cashier.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-pos-cashier.apk) |" >> $GITHUB_STEP_SUMMARY
-          echo "| Faida Order (Customer) | [faida-order-customer.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-order-customer.apk) |" >> $GITHUB_STEP_SUMMARY
-          echo "| Faida Driver | [faida-driver.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-driver.apk) |" >> $GITHUB_STEP_SUMMARY
-          echo "| Faida Agent | [faida-agent.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-agent.apk) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Avi POS (Cashier) | [faida-pos-cashier.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-pos-cashier.apk) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Avi Order (Customer) | [faida-order-customer.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-order-customer.apk) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Avi Driver | [faida-driver.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-driver.apk) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Avi Agent | [faida-agent.apk](https://github.com/simonkaruga/POS/releases/download/mobile-latest/faida-agent.apk) |" >> $GITHUB_STEP_SUMMARY

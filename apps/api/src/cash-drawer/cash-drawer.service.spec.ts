@@ -78,7 +78,7 @@ describe('CashDrawerService', () => {
       );
       // No sales: expected = opening float (100000). A wildly wrong client value
       // must be ignored.
-      const result = await svc.closeSession('sess-1', { closingBalanceCents: 105000, expectedBalanceCents: 999999 });
+      const result = await svc.closeSession('sess-1', { closingBalanceCents: 105000, expectedBalanceCents: 999999 }, 'biz-1');
       expect(result.status).toBe('CLOSED');
       const data = prisma.cashDrawerSession.update.mock.calls[0][0].data;
       expect(data.expectedBalanceCents).toBe(100000);
@@ -88,7 +88,15 @@ describe('CashDrawerService', () => {
     it('refuses to close an already-closed session', async () => {
       const { svc, prisma } = makeService();
       prisma.cashDrawerSession.findUnique.mockResolvedValue(makeSession({ status: 'CLOSED' }));
-      await expect(svc.closeSession('sess-1', { closingBalanceCents: 1 })).rejects.toThrow('already closed');
+      await expect(svc.closeSession('sess-1', { closingBalanceCents: 1 }, 'biz-1')).rejects.toThrow('already closed');
+    });
+
+    it("will not close or summarise another business's session", async () => {
+      const { svc, prisma } = makeService();
+      prisma.cashDrawerSession.findUnique.mockResolvedValue(makeSession({ businessId: 'biz-other' }));
+      await expect(svc.closeSession('sess-1', { closingBalanceCents: 1 }, 'biz-1')).rejects.toThrow('not found');
+      await expect(svc.getSessionSummary('sess-1', 'biz-1')).rejects.toThrow('not found');
+      expect(prisma.cashDrawerSession.update).not.toHaveBeenCalled();
     });
 
     it('triggers discrepancy notification when variance > 500 cents', async () => {
@@ -97,7 +105,7 @@ describe('CashDrawerService', () => {
       prisma.cashDrawerSession.update.mockResolvedValue(
         makeSession({ closingBalanceCents: 90000, varianceCents: -10000, status: 'CLOSED' }),
       );
-      await svc.closeSession('sess-1', { closingBalanceCents: 90000 });
+      await svc.closeSession('sess-1', { closingBalanceCents: 90000 }, 'biz-1');
       expect(notifications.notifyCashDiscrepancy).toHaveBeenCalled();
     });
   });
@@ -106,14 +114,14 @@ describe('CashDrawerService', () => {
     it('returns open session for cashier and store', async () => {
       const { svc, prisma } = makeService();
       prisma.cashDrawerSession.findFirst.mockResolvedValue(makeSession());
-      const result = await svc.getCurrentSession('user-1', 'store-1');
+      const result = await svc.getCurrentSession('user-1', 'store-1', 'biz-1');
       expect(result?.status).toBe('OPEN');
     });
 
     it('returns null when no open session', async () => {
       const { svc, prisma } = makeService();
       prisma.cashDrawerSession.findFirst.mockResolvedValue(null);
-      const result = await svc.getCurrentSession('user-1', 'store-1');
+      const result = await svc.getCurrentSession('user-1', 'store-1', 'biz-1');
       expect(result).toBeNull();
     });
   });
@@ -198,7 +206,7 @@ describe('CashDrawerService', () => {
       ]);
       prisma.expense.aggregate.mockResolvedValue({ _sum: { amountCents: 50000 } });
 
-      const result = await svc.getSessionSummary('sess-1');
+      const result = await svc.getSessionSummary('sess-1', 'biz-1');
 
       expect(result.totalSalesCents).toBe(500000);
       expect(result.transactionCount).toBe(2);
@@ -223,7 +231,7 @@ describe('CashDrawerService', () => {
         { refundAmountCents: 30000, refundMethod: 'STORE_CREDIT' },
       ]);
 
-      const result = await svc.getSessionSummary('sess-1');
+      const result = await svc.getSessionSummary('sess-1', 'biz-1');
 
       expect(result.refundsCents).toBe(50000);
       expect(result.cashRefundsCents).toBe(20000);
@@ -243,7 +251,7 @@ describe('CashDrawerService', () => {
         { kind: 'PAY_OUT', amountCents: 200000 },
       ]);
 
-      const result = await svc.getSessionSummary('sess-1');
+      const result = await svc.getSessionSummary('sess-1', 'biz-1');
 
       expect(result.cashPayInsCents).toBe(650000);
       expect(result.cashPayOutsCents).toBe(200000);
@@ -257,7 +265,7 @@ describe('CashDrawerService', () => {
         { id: 's1', totalCents: 100000, vatCents: 0, payments: [{ method: 'CASH', amountCents: 30000, reference: 'Credit settlement' }, { method: 'MPESA', amountCents: 70000, reference: 'Credit settlement' }] },
       ]);
       prisma.cashMovement.findMany.mockResolvedValue([{ kind: 'PAY_IN', amountCents: 30000 }]);
-      const result = await svc.getSessionSummary('sess-1');
+      const result = await svc.getSessionSummary('sess-1', 'biz-1');
       expect(result.cashSalesCents).toBe(0);
       expect(result.expectedClosingCents).toBe(100000 + 30000);
     });
@@ -265,7 +273,7 @@ describe('CashDrawerService', () => {
     it('only this cashier\'s cash movements in this session\'s window count, and only cash', async () => {
       const { svc, prisma } = makeService();
       prisma.cashDrawerSession.findUnique.mockResolvedValue(makeSession());
-      await svc.getSessionSummary('sess-1');
+      await svc.getSessionSummary('sess-1', 'biz-1');
       const where = prisma.cashMovement.findMany.mock.calls[0][0].where;
       expect(where).toEqual(expect.objectContaining({ businessId: 'biz-1', storeId: 'store-1', cashierId: 'user-1', method: { in: ['CASH'] } }));
       expect(where.createdAt.gte).toBeInstanceOf(Date);
@@ -275,7 +283,7 @@ describe('CashDrawerService', () => {
     it('is unchanged when there are no cash movements', async () => {
       const { svc, prisma } = makeService();
       prisma.cashDrawerSession.findUnique.mockResolvedValue(makeSession());
-      const result = await svc.getSessionSummary('sess-1');
+      const result = await svc.getSessionSummary('sess-1', 'biz-1');
       expect(result.cashPayInsCents).toBe(0);
       expect(result.cashPayOutsCents).toBe(0);
       expect(result.expectedClosingCents).toBe(100000);
@@ -284,7 +292,7 @@ describe('CashDrawerService', () => {
     it('throws when the session does not exist', async () => {
       const { svc, prisma } = makeService();
       prisma.cashDrawerSession.findUnique.mockResolvedValue(null);
-      await expect(svc.getSessionSummary('nope')).rejects.toThrow('not found');
+      await expect(svc.getSessionSummary('nope', 'biz-1')).rejects.toThrow('not found');
     });
   });
 });

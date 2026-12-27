@@ -2,7 +2,7 @@
 
 ## Overview
 
-Faida POS now supports **multi-format receipt generation** with professional A4 PDF documents for enterprise use cases alongside thermal receipts for high-speed counter operations.
+Avi POS now supports **multi-format receipt generation** with professional A4 PDF documents for enterprise use cases alongside thermal receipts for high-speed counter operations.
 
 ---
 
@@ -309,7 +309,7 @@ async sendDeliveryReceipt(deliveryId: string, recipientEmail: string) {
   const pdfBuffer = await this.htmlToPdf(html);
   
   await this.resend.emails.send({
-    from: 'receipts@faidapos.co.ke',
+    from: 'receipts@avipos.co.ke',
     to: recipientEmail,
     subject: 'Delivery Receipt - Order Delivered',
     html: '<p>Please find your delivery receipt attached.</p>',
@@ -500,8 +500,8 @@ ${(delivery.notes ?? '').replace(/</g, '&lt;')}
 
 For issues or questions:
 - GitHub: [faida-pos/issues](https://github.com/faida-pos/issues)
-- Email: support@faidapos.co.ke
-- Docs: https://docs.faidapos.co.ke/receipts
+- Email: support@avipos.co.ke
+- Docs: https://docs.avipos.co.ke/receipts
 
 ---
 

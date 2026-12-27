@@ -10,6 +10,8 @@ import { initTheme } from './stores/theme';
 import { initSyncEngine } from './lib/syncEngine';
 import { inDesktopApp } from './lib/desktopServer';
 import { browserCacheEnv, dropOfflineShell } from './lib/desktopCache';
+import { redirectToLandingIfNeeded } from './lib/landingGate';
+import { useAuthStore } from './stores/auth';
 
 // Initialize Sentry error tracking (no-op when DSN not set)
 if (import.meta.env.VITE_SENTRY_DSN) {
@@ -22,6 +24,10 @@ if (import.meta.env.VITE_SENTRY_DSN) {
     replaysOnErrorSampleRate: 1.0,
   });
 }
+
+// A first-time browser visitor at / sees the public landing page instead of the sign-in screen (tills never do).
+// Checked before anything renders, so the sign-in screen does not flash first.
+const leavingForLanding = redirectToLandingIfNeeded(useAuthStore.getState().isAuthenticated);
 
 // Restore dark mode before first render to avoid flash
 initTheme();
@@ -40,7 +46,8 @@ initSyncEngine();
 // registers the worker, and the desktop app removes any left from earlier versions.
 if (inDesktopApp()) {
   void dropOfflineShell(browserCacheEnv());
-} else if ('serviceWorker' in navigator) {
+} else if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  // The dev server has no /sw.js (it is built at production build time), so registering there only logs an error.
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js', { scope: '/' });
   });
@@ -55,15 +62,17 @@ const queryClient = new QueryClient({
   },
 });
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      {/* No v7_startTransition: with it, React keeps showing the OLD page while the new page's code loads, so the sidebar does
-          not move and a click looks dead for as long as the load takes. Without it the page area switches at once to the
-          loading skeleton (see PageLoader in App.tsx). React Router logs a one-line notice about the flag in development. */}
-      <BrowserRouter future={{ v7_relativeSplatPath: true }}>
-        <App />
-      </BrowserRouter>
-    </QueryClientProvider>
-  </React.StrictMode>
-);
+if (!leavingForLanding) {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        {/* No v7_startTransition: with it, React keeps showing the OLD page while the new page's code loads, so the sidebar does
+            not move and a click looks dead for as long as the load takes. Without it the page area switches at once to the
+            loading skeleton (see PageLoader in App.tsx). React Router logs a one-line notice about the flag in development. */}
+        <BrowserRouter future={{ v7_relativeSplatPath: true }}>
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </React.StrictMode>
+  );
+}

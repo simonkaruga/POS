@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { businessKind } from '@pos/shared';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
@@ -108,6 +109,10 @@ export class AuthService {
     password: string,
     totpCode?: string,
   ): Promise<{ accessToken: string; user: AuthUser }> {
+    // A request without both fields reached bcrypt with undefined and came back as a 500.
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
+      throw new BadRequestException('Email and password are required');
+    }
     const user = await this.prisma.user.findUnique({
       where: { email },
       include: {
@@ -342,7 +347,7 @@ export class AuthService {
   // ─── TOTP setup ──────────────────────────────────────────────
   async setupTotp(userId: string): Promise<{ secret: string; otpauthUrl: string }> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    const secret = speakeasy.generateSecret({ name: `Faida POS (${user.email ?? user.name})` });
+    const secret = speakeasy.generateSecret({ name: `Avi POS (${user.email ?? user.name})` });
 
     await this.prisma.user.update({
       where: { id: userId },
@@ -376,6 +381,8 @@ export class AuthService {
     password: string;
     businessName: string;
     affiliateCode?: string;
+    /** What kind of business it is (BUSINESS_KINDS): sets up the right till and modules from the start. */
+    businessKind?: string;
   }): Promise<{ accessToken: string; user: AuthUser }> {
     for (const field of ['name', 'email', 'password', 'businessName'] as const) {
       if (typeof data[field] !== 'string' || !data[field].trim()) {
@@ -400,6 +407,7 @@ export class AuthService {
           // A new business has no history of ringing these takings through the till, so there is nothing to double
           // count: its fuel, hotel, pharmacy and cyber takings are real sales from the first day.
           verticalSalesFrom: new Date(),
+          ...kindSettings(data.businessKind),
         },
       });
 
@@ -456,6 +464,7 @@ export class AuthService {
     name: string;
     avatarUrl: string | null;
     businessName: string;
+    businessKind?: string;
   }): Promise<{ accessToken: string; user: AuthUser }> {
     if (!profile.email) throw new BadRequestException('Google account has no email address');
 
@@ -473,6 +482,7 @@ export class AuthService {
           shortCode,
           trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
           verticalSalesFrom: new Date(),
+          ...kindSettings(profile.businessKind),
         },
       });
       await tx.store.create({
@@ -724,4 +734,11 @@ export class AuthService {
 
     return { success: true };
   }
+}
+
+/** The till and modules for the kind of business chosen at sign-up. An unknown or missing kind keeps the defaults. */
+function kindSettings(kind?: string): { posMode?: string; enabledModules?: string } {
+  const k = businessKind(kind);
+  if (!k) return {};
+  return { posMode: k.posMode, enabledModules: JSON.stringify(k.modules) };
 }

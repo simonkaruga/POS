@@ -1,4 +1,4 @@
-# Faida POS — API
+# Avi POS — API
 
 NestJS 10 + Prisma 5 backend. Single service for all nine client apps.
 

@@ -14,6 +14,19 @@ export interface ItemUOM {
   barcode?: string | null;
 }
 
+/** A size, colour or other version of an item, with its own prices and (optionally) its own count. */
+export interface ItemVariant {
+  id: string;
+  name: string;
+  sku?: string | null;
+  barcode?: string | null;
+  retailPriceCents: number;
+  wholesalePriceCents?: number | null;
+  vipPriceCents?: number | null;
+  trackStock?: boolean;
+  currentStock?: number;
+}
+
 export interface CartItem {
   id: string;
   name: string;
@@ -34,6 +47,8 @@ export interface CartItem {
   // UOM packaging support
   selectedUOM?: ItemUOM | null;       // which packaging was selected at POS
   stockDeductionPerUnit?: number;     // base units to deduct per cart qty (= conversionFactor)
+  /** The size or colour sold, when the item has variants. */
+  variant?: { id: string; name: string } | null;
 }
 
 export interface ApiItem {
@@ -61,6 +76,9 @@ export interface ApiItem {
   soldOut?: boolean;
   negativeStockPolicy?: string | null;
   uoms?: ItemUOM[];
+  variants?: ItemVariant[];
+  /** Set by a barcode lookup that matched one variant's own barcode. */
+  scannedVariantId?: string | null;
 }
 
 export interface HeldSale {
@@ -80,6 +98,8 @@ interface POSState {
   customerName: string | null;
   heldSales: HeldSale[];
   addToCart: (item: ApiItem, uom?: ItemUOM) => void;
+  /** Add one of an item's sizes or colours, at that variant's own price. */
+  addVariantToCart: (item: ApiItem, variant: ItemVariant) => void;
   addWeightedToCart: (item: ApiItem, weightGrams: number, overridePriceCents?: number) => void;
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -94,7 +114,7 @@ interface POSState {
   discardHeldSale: (id: string) => void;
 }
 
-function getPriceForLevel(item: ApiItem, level: PriceLevel): number {
+function getPriceForLevel(item: Pick<ApiItem, 'retailPriceCents' | 'wholesalePriceCents' | 'vipPriceCents'>, level: PriceLevel): number {
   if (level === 'WHOLESALE' && item.wholesalePriceCents) return item.wholesalePriceCents;
   if (level === 'VIP' && item.vipPriceCents) return item.vipPriceCents;
   return item.retailPriceCents;
@@ -142,6 +162,39 @@ export const usePOSStore = create<POSState>()((set, _get) => ({
         totApplicable: item.totApplicable,
         selectedUOM: uom ?? null,
         stockDeductionPerUnit: deduction,
+      };
+      return { cart: [...state.cart, newItem] };
+    }),
+
+  addVariantToCart: (item: ApiItem, variant: ItemVariant) =>
+    set((state) => {
+      // The same rule as the server: the variant's price for the level, else its retail price.
+      const unitPrice = getPriceForLevel(variant, state.priceLevel);
+      const cartKey = `${item.id}::v:${variant.id}`;
+      const existing = state.cart.find((i) => i.id === cartKey);
+      if (existing) {
+        return {
+          cart: state.cart.map((i) =>
+            i.id === cartKey ? { ...i, quantity: i.quantity + 1, totalCents: (i.quantity + 1) * i.unitPriceCents } : i,
+          ),
+        };
+      }
+      const newItem: CartItem = {
+        id: cartKey,
+        name: `${item.name} (${variant.name})`,
+        barcode: variant.barcode ?? item.barcode,
+        quantity: 1,
+        unitPriceCents: unitPrice,
+        totalCents: unitPrice,
+        trackStock: item.trackStock,
+        currentStock: variant.trackStock ? variant.currentStock : item.currentStock,
+        itemType: item.type,
+        vatApplicable: item.vatApplicable,
+        taxClass: taxClassOf(item),
+        totApplicable: item.totApplicable,
+        selectedUOM: null,
+        stockDeductionPerUnit: 1,
+        variant: { id: variant.id, name: variant.name },
       };
       return { cart: [...state.cart, newItem] };
     }),

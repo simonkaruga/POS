@@ -1,8 +1,15 @@
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../ui';
 
 export interface PickerMethod<T extends string> { id: T; label: string; Icon: LucideIcon }
-export interface PickerGroup<T extends string> { label: string; Icon: LucideIcon; methods: Array<PickerMethod<T>> }
+export interface PickerGroup<T extends string> {
+  label: string;
+  Icon: LucideIcon;
+  methods: Array<PickerMethod<T>>;
+  /** The brand marks for this kind of payment (M-PESA; Visa and Mastercard), shown in place of the icon. */
+  logo?: ReactNode;
+}
 
 /**
  * Choose how the customer is paying, in two readable steps instead of one cramped row:
@@ -33,7 +40,7 @@ export function PaymentMethodPicker<T extends string>({ groups, value, onChange 
                 isActive ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50',
               )}
             >
-              <g.Icon className="w-5 h-5" aria-hidden />
+              {g.logo ? <span className="h-5 flex items-center" aria-hidden>{g.logo}</span> : <g.Icon className="w-5 h-5" aria-hidden />}
               <span className="text-xs font-bold leading-none">{g.label}</span>
             </button>
           );

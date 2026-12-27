@@ -16,6 +16,8 @@ interface CreateVariantDto {
   vipPriceCents?: number;
   costPriceCents?: number;
   attributes: Record<string, string>;
+  /** Keep this variant's own count, so a sale stops at it when oversell is blocked. */
+  trackStock?: boolean;
 }
 
 interface CreateItemDto {
@@ -102,8 +104,9 @@ export class ItemsController {
   listVariants(
     @Param('id') itemId: string,
     @Query('businessId') businessId: string,
+    @Query('storeId') storeId?: string,
   ) {
-    return this.items.listVariants(itemId, businessId);
+    return this.items.listVariants(itemId, businessId, storeId || undefined);
   }
 
   // ── POST routes ───────────────────────────────────────────────────────────────
