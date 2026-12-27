@@ -1,3 +1,6 @@
+import { SalesService } from '../sales/sales.service';
+import { LedgerService } from '../ledger/ledger.service';
+import { buildOpeningLines, postSettlementJournal } from '../sales/sale-ledger';
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,7 +22,11 @@ interface UpdateCustomerDto {
 
 @Injectable()
 export class CustomersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private sales: SalesService,
+    private ledger: LedgerService,
+  ) {}
 
   async create(businessId: string, dto: CreateCustomerDto) {
     return this.prisma.customer.create({
@@ -205,11 +212,14 @@ export class CustomersService {
       phone?: string;
       email?: string;
       creditLimit?: number;
+      /** What the customer already owes the shop, in shillings, brought over from the old system. */
+      owes?: number | string;
     }>,
-  ): Promise<{ created: number; skipped: number; errors: string[] }> {
+  ): Promise<{ created: number; skipped: number; errors: string[]; openingDebtCents: number }> {
     if (!Array.isArray(rows)) throw new BadRequestException('rows must be an array');
     let created = 0;
     let skipped = 0;
+    let openingDebtCents = 0;
     const errors: string[] = [];
 
     for (let i = 0; i < rows.length; i++) {
@@ -231,6 +241,11 @@ export class CustomersService {
           }
         }
 
+        const owed = parseOwed(row.owes);
+        if (owed === null) {
+          errors.push(`Row ${i + 1}: "owes" must be an amount in shillings, e.g. 1500`);
+          continue;
+        }
         await this.prisma.customer.create({
           data: {
             businessId,
@@ -238,42 +253,113 @@ export class CustomersService {
             phone: row.phone?.trim() || undefined,
             email: row.email?.trim() || undefined,
             creditLimitCents: row.creditLimit ? Math.round(row.creditLimit * 100) : 0,
+            // A debt is a negative balance.
+            balanceCents: -owed,
           },
         });
+        openingDebtCents += owed;
         created++;
       } catch (err) {
         errors.push(`Row ${i + 1}: ${(err as Error).message}`);
       }
     }
 
-    return { created, skipped, errors };
+    // Debts brought over are money owed to the business: into receivables, against Opening Balance Equity.
+    if (openingDebtCents > 0) {
+      await this.ledger.autoPost({
+        businessId,
+        description: `Opening balance: customer debts imported (${created} customers)`,
+        reference: `OPENING-CUSTOMERS-${Date.now()}`,
+        sourceType: 'OPENING_BALANCE',
+        lines: buildOpeningLines('RECEIVABLE', openingDebtCents),
+      }).catch(() => undefined);
+    }
+
+    return { created, skipped, errors, openingDebtCents };
   }
 
-  async recordPayment(id: string, businessId: string, amountCents: number, notes?: string) {
+  /**
+   * A customer pays down what they owe, as one sum. The money goes to their oldest unpaid credit sales first, each
+   * settled the way "mark paid" settles it (the sale marked paid, a pay-in in the drawer, the books entry), so the same
+   * debt cannot be paid twice. Whatever is left is debt with no sale behind it (an opening balance brought over from
+   * another system): it is cleared from the balance and booked against receivables.
+   *
+   * It used to only lower the balance: no money reached the drawer or the books, and the credit sales stayed open,
+   * so they could later be "marked paid" and counted again.
+   */
+  async recordPayment(
+    id: string,
+    businessId: string,
+    amountCents: number,
+    notes?: string,
+    method = 'CASH',
+    actor?: { id?: string; storeId?: string | null },
+  ) {
     const customer = await this.prisma.customer.findFirst({ where: { id, businessId } });
     if (!customer) throw new NotFoundException('Customer not found');
 
     const outstanding = Math.max(0, -customer.balanceCents);
     if (outstanding === 0) throw new BadRequestException('This customer has no outstanding debt');
-    if (amountCents <= 0) throw new BadRequestException('Payment amount must be greater than zero');
+    if (!Number.isInteger(amountCents) || amountCents <= 0) throw new BadRequestException('Payment amount must be a whole amount greater than zero');
+    const how = String(method ?? 'CASH').toUpperCase();
+    if (!PAYMENT_METHODS.includes(how as (typeof PAYMENT_METHODS)[number])) {
+      throw new BadRequestException(`Payment method must be one of ${PAYMENT_METHODS.join(', ')}`);
+    }
 
     // Cap payment at outstanding amount
     const applied = Math.min(amountCents, outstanding);
+    let remaining = applied;
 
-    // Increment balanceCents (moves toward zero / settles debt)
-    const updated = await this.prisma.customer.update({
-      where: { id },
-      data: { balanceCents: { increment: applied } },
+    const open = await this.prisma.sale.findMany({
+      where: { businessId, customerId: id, status: 'CREDIT' },
+      orderBy: { createdAt: 'asc' },
+      include: { payments: true },
     });
+    const settledSales: Array<{ receiptNumber: string; paidCents: number }> = [];
+    for (const sale of open) {
+      if (remaining <= 0) break;
+      const paid = sale.payments.filter((p) => p.method !== 'CREDIT').reduce((sum, p) => sum + p.amountCents, 0);
+      const owing = Math.max(0, sale.totalCents - paid);
+      const pay = Math.min(remaining, owing);
+      if (pay <= 0) continue;
+      await this.sales.markCreditPaid(sale.id, businessId, pay, how, actor);
+      settledSales.push({ receiptNumber: sale.receiptNumber, paidCents: pay });
+      remaining -= pay;
+    }
 
+    // Debt with no open sale behind it: an imported opening balance.
+    if (remaining > 0) {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.customer.update({ where: { id }, data: { balanceCents: { increment: remaining } } });
+        if (actor?.storeId) {
+          await tx.cashMovement.create({
+            data: { businessId, storeId: actor.storeId, cashierId: actor.id, kind: 'PAY_IN', method: how, amountCents: remaining, reason: 'CREDIT_SETTLEMENT', reference: `Debt: ${customer.name}`.slice(0, 120) },
+          });
+        }
+      });
+      void postSettlementJournal(this.ledger, {
+        businessId,
+        storeId: actor?.storeId ?? undefined,
+        description: `${customer.name} paid off an earlier balance`,
+        reference: `DEBT-${id.slice(0, 8)}-${Date.now()}`,
+        sourceType: 'CREDIT_SETTLEMENT',
+        method: how,
+        amountCents: remaining,
+      }).catch(() => undefined);
+    }
+
+    const updated = await this.prisma.customer.findUnique({ where: { id }, select: { balanceCents: true } });
+    const newBalance = updated?.balanceCents ?? customer.balanceCents + applied;
     return {
       customerId: id,
       amountApplied: applied,
       previousBalanceCents: customer.balanceCents,
-      newBalanceCents: updated.balanceCents,
+      newBalanceCents: newBalance,
       outstandingBefore: outstanding,
-      outstandingAfter: Math.max(0, -updated.balanceCents),
-      fullySettled: updated.balanceCents >= 0,
+      outstandingAfter: Math.max(0, -newBalance),
+      fullySettled: newBalance >= 0,
+      settledSales,
+      openingBalancePaidCents: remaining,
     };
   }
 
@@ -295,4 +381,14 @@ export class CustomersService {
     if (!customer) throw new NotFoundException('Customer not found');
     return customer;
   }
+}
+
+const PAYMENT_METHODS = ['CASH', 'MPESA', 'CARD', 'BANK'] as const;
+
+/** "1,500", 1500 or "" → cents owed (0 when empty); null when it is not a non-negative amount. */
+export function parseOwed(v: unknown): number | null {
+  if (v === undefined || v === null || String(v).trim() === '') return 0;
+  const n = Number(String(v).replace(/[,\s]/g, '').replace(/^KES/i, ''));
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
 }

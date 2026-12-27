@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, openPdfReport } from '../lib/api';
+import { parseCsv, type CsvRow } from '../lib/customerCsv';
 import { useAuthStore } from '../stores/auth';
 import { useDialog } from '../components/Dialog';
 import { toast } from 'sonner';
@@ -27,12 +28,7 @@ interface Customer {
   }>;
 }
 
-interface CsvRow {
-  name: string;
-  phone?: string;
-  email?: string;
-  creditLimit?: number;
-}
+
 
 interface RFMCustomer {
   id: string;
@@ -70,26 +66,6 @@ function formatKES(cents: number) {
 
 function formatDate(s: string) {
   return new Date(s).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function parseCsv(text: string): CsvRow[] {
-  const lines = text.split('\n').filter((l) => l.trim());
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
-  const nameIdx = headers.indexOf('name');
-  const phoneIdx = headers.indexOf('phone');
-  const emailIdx = headers.indexOf('email');
-  const creditIdx = headers.indexOf('credit_limit');
-
-  return lines.slice(1).map((line) => {
-    const cols = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
-    return {
-      name: nameIdx >= 0 ? cols[nameIdx] ?? '' : '',
-      phone: phoneIdx >= 0 ? cols[phoneIdx] || undefined : undefined,
-      email: emailIdx >= 0 ? cols[emailIdx] || undefined : undefined,
-      creditLimit: creditIdx >= 0 && cols[creditIdx] ? Number(cols[creditIdx]) : undefined,
-    };
-  }).filter((r) => r.name);
 }
 
 const SEG_COLORS: Record<string, string> = {
@@ -130,6 +106,7 @@ export default function CustomersPage() {
   const [editForm, setEditForm] = useState({ name: '', phone: '', email: '', kraPin: '', creditLimitCents: 0 });
   const [selected, setSelected] = useState<Customer | null>(null);
   const [payAmount, setPayAmount] = useState('');
+  const [payMethod, setPayMethod] = useState<'CASH' | 'MPESA' | 'CARD' | 'BANK'>('CASH');
   const [activeTab, setActiveTab] = useState<ActiveTab>('list');
   const [segFilter, setSegFilter] = useState<string | null>(null);
   const [showDupes, setShowDupes] = useState(false);
@@ -228,7 +205,7 @@ export default function CustomersPage() {
 
   const payMutation = useMutation({
     mutationFn: ({ customerId, amountCents }: { customerId: string; amountCents: number }) =>
-      api.post(`/businesses/${businessId}/customers/${customerId}/payment`, { amountCents }),
+      api.post(`/businesses/${businessId}/customers/${customerId}/payment`, { amountCents, method: payMethod }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['customers', businessId] });
       qc.invalidateQueries({ queryKey: ['customer-detail', businessId, selected?.id] });
@@ -536,14 +513,14 @@ export default function CustomersPage() {
                   <h2 className="font-bold text-gray-900 dark:text-white">Import Customers from CSV</h2>
                   <button onClick={() => setShowImport(false)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" aria-label="Close"><X className="w-4 h-4" /></button>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">CSV format: <code className="bg-gray-100 dark:bg-gray-700 px-1 rounded">name,phone,email,credit_limit</code></p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">CSV format: <code className="bg-gray-100 dark:bg-gray-700 px-1 rounded">name,phone,email,credit_limit,owes</code>. "owes" is what the customer already owes you, in shillings: it becomes their opening balance and is recorded in your books.</p>
                 <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileChange} className="block w-full text-sm text-gray-700 dark:text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 dark:file:bg-indigo-900/30 file:text-indigo-700 dark:file:text-indigo-300 hover:file:bg-indigo-100 dark:hover:file:bg-indigo-900/50 mb-3" />
                 {csvRows.length > 0 && !importResult && (
                   <>
                     <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Preview ({csvRows.length} rows):</p>
                     <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 mb-3">
                       <table className="w-full text-xs">
-                        <thead className="bg-gray-50 dark:bg-gray-700/50"><tr><th className="text-left px-3 py-2 text-gray-500 dark:text-gray-400">Name</th><th className="text-left px-3 py-2 text-gray-500 dark:text-gray-400">Phone</th><th className="text-left px-3 py-2 text-gray-500 dark:text-gray-400">Email</th><th className="text-right px-3 py-2 text-gray-500 dark:text-gray-400">Credit Limit</th></tr></thead>
+                        <thead className="bg-gray-50 dark:bg-gray-700/50"><tr><th className="text-left px-3 py-2 text-gray-500 dark:text-gray-400">Name</th><th className="text-left px-3 py-2 text-gray-500 dark:text-gray-400">Phone</th><th className="text-left px-3 py-2 text-gray-500 dark:text-gray-400">Email</th><th className="text-right px-3 py-2 text-gray-500 dark:text-gray-400">Credit Limit</th><th className="text-right px-3 py-2 text-gray-500 dark:text-gray-400">Owes</th></tr></thead>
                         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                           {csvRows.slice(0, 5).map((row, i) => (
                             <tr key={i} className="bg-white dark:bg-gray-800">
@@ -551,6 +528,7 @@ export default function CustomersPage() {
                               <td className="px-3 py-2 text-gray-600 dark:text-gray-300">{row.phone ?? '—'}</td>
                               <td className="px-3 py-2 text-gray-600 dark:text-gray-300">{row.email ?? '—'}</td>
                               <td className="px-3 py-2 text-right text-gray-600 dark:text-gray-300">{row.creditLimit ? `KES ${row.creditLimit}` : '—'}</td>
+                              <td className="px-3 py-2 text-right text-gray-600 dark:text-gray-300">{row.owes ? `KES ${row.owes}` : '—'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -769,6 +747,13 @@ export default function CustomersPage() {
                           <span className="px-2.5 bg-gray-100 dark:bg-gray-600 text-gray-500 dark:text-gray-300 text-xs border-r border-gray-200 dark:border-gray-600 py-2">KES</span>
                           <input type="number" placeholder="Amount" min={0} value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className="flex-1 p-2 text-sm outline-none bg-transparent text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500" />
                         </div>
+                        <select aria-label="How they paid" value={payMethod} onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
+                          className="border border-gray-200 dark:border-gray-600 rounded-xl px-2 text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+                          <option value="CASH">Cash</option>
+                          <option value="MPESA">M-Pesa</option>
+                          <option value="CARD">Card</option>
+                          <option value="BANK">Bank</option>
+                        </select>
                         <button onClick={() => { const cents = Math.round(Number(payAmount) * 100); if (cents > 0) payMutation.mutate({ customerId: selected.id, amountCents: cents }); }} disabled={!payAmount || payMutation.isPending} className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-xl text-sm flex items-center gap-1.5 disabled:opacity-50 font-semibold transition-colors">
                           <DollarSign className="w-3.5 h-3.5" /> Pay
                         </button>
