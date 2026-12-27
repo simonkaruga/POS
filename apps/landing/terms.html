@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="roman.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; font-size: 16px; }
@@ -26,7 +27,7 @@
     /* Nav */
     nav {
       position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
-      background: rgba(240,242,245,.8); backdrop-filter: blur(20px) saturate(180%);
+      background: rgba(251,246,239,.8); backdrop-filter: blur(20px) saturate(180%);
       border-bottom: 1px solid var(--border);
       transition: box-shadow .3s;
     }
@@ -51,7 +52,7 @@
     /* Hero */
     .page-hero {
       padding: 140px 0 72px;
-      background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(31,107,255,.15) 0%, transparent 70%);
+      background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(163,51,43,.15) 0%, transparent 70%);
       border-bottom: 1px solid var(--border);
       text-align: center;
     }
@@ -75,7 +76,7 @@
     .prose strong { color: var(--text); font-weight: 600; }
 
     .info-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 28px; margin-bottom: 32px; }
-    .info-card.blue { border-color: rgba(31,107,255,.2); background: rgba(31,107,255,.06); }
+    .info-card.blue { border-color: rgba(163,51,43,.2); background: rgba(163,51,43,.06); }
     .info-card.red { border-color: rgba(185,28,28,.2); background: rgba(185,28,28,.05); }
     .info-card.amber { border-color: rgba(146,64,14,.2); background: rgba(146,64,14,.05); }
     .info-card-title { font-size: .8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }

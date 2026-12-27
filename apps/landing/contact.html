@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="roman.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -20,7 +21,7 @@
     .container-md { max-width: 900px; margin: 0 auto; padding: 0 24px; }
 
     /* Nav */
-    nav { position: sticky; top: 0; z-index: 100; background: rgba(240,242,245,.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+    nav { position: sticky; top: 0; z-index: 100; background: rgba(251,246,239,.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
     .nav-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; }
     .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
     .nav-logo-text { font-size: 1.125rem; font-weight: 800; letter-spacing: -.3px; color: var(--text); }
@@ -37,10 +38,10 @@
 
     /* Hero */
     .page-hero { padding: 100px 0 72px; text-align: center; position: relative; overflow: hidden; }
-    .page-hero::before { content:''; position:absolute; inset:0; background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(31,107,255,.14) 0%, transparent 65%); }
+    .page-hero::before { content:''; position:absolute; inset:0; background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(163,51,43,.14) 0%, transparent 65%); }
     .hero-grid { position:absolute; inset:0; background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size:64px 64px; mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 40%, transparent 100%); }
     .page-hero .content { position: relative; z-index: 1; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 6px; background: rgba(31,107,255,.1); border: 1px solid rgba(31,107,255,.25); color: var(--blue2); font-size: .75rem; font-weight: 700; padding: 6px 14px; border-radius: 100px; margin-bottom: 24px; letter-spacing: .05em; text-transform: uppercase; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 6px; background: rgba(163,51,43,.1); border: 1px solid rgba(163,51,43,.25); color: var(--blue2); font-size: .75rem; font-weight: 700; padding: 6px 14px; border-radius: 100px; margin-bottom: 24px; letter-spacing: .05em; text-transform: uppercase; }
     .page-hero h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 900; letter-spacing: -.04em; line-height: 1.1; margin-bottom: 20px; }
     .gradient-text { background: linear-gradient(135deg, var(--blue2), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
     .page-hero p { font-size: 1.125rem; color: var(--text2); max-width: 540px; margin: 0 auto; line-height: 1.7; }
@@ -57,7 +58,7 @@
     .channel-card a.channel-link:hover { text-decoration: underline; }
     .channel-badge { font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 5px; margin-left: 8px; }
     .badge-green { background: rgba(22,101,52,.12); color: var(--green); border: 1px solid rgba(22,101,52,.2); }
-    .badge-blue { background: rgba(31,107,255,.12); color: var(--blue2); border: 1px solid rgba(31,107,255,.2); }
+    .badge-blue { background: rgba(163,51,43,.12); color: var(--blue2); border: 1px solid rgba(163,51,43,.2); }
 
     /* Form */
     .form-section { display: grid; grid-template-columns: 1fr 1.4fr; gap: 56px; align-items: start; }
@@ -72,7 +73,7 @@
     .form-group textarea { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: 10px; padding: 11px 14px; font-size: .9375rem; color: var(--text); font-family: inherit; outline: none; transition: border-color .2s; }
     .form-group input:focus,
     .form-group select:focus,
-    .form-group textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(31,107,255,.12); }
+    .form-group textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(163,51,43,.12); }
     .form-group input::placeholder,
     .form-group textarea::placeholder { color: var(--text3); }
     .form-group select option { background: var(--bg3); }
@@ -124,7 +125,7 @@
     .faq-answer p { padding: 0 24px 20px; font-size: .9rem; color: var(--text2); line-height: 1.7; }
 
     /* CTA */
-    .cta-box { background: linear-gradient(135deg, rgba(31,107,255,.1), rgba(101,34,224,.07)); border: 1px solid rgba(31,107,255,.2); border-radius: 20px; padding: 56px 48px; text-align: center; margin-top: 80px; }
+    .cta-box { background: linear-gradient(135deg, rgba(163,51,43,.1), rgba(201,154,59,.07)); border: 1px solid rgba(163,51,43,.2); border-radius: 20px; padding: 56px 48px; text-align: center; margin-top: 80px; }
     .cta-box h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 900; letter-spacing: -.03em; margin-bottom: 12px; }
     .cta-box p { color: var(--text2); margin-bottom: 28px; font-size: 1.0625rem; max-width: 440px; margin-left: auto; margin-right: auto; }
     .cta-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -210,7 +211,7 @@
     <div class="channels-grid reveal">
 
       <div class="channel-card">
-        <div class="channel-icon" style="background:rgba(31,107,255,.1);border:1px solid rgba(31,107,255,.2);">💼</div>
+        <div class="channel-icon" style="background:rgba(163,51,43,.1);border:1px solid rgba(163,51,43,.2);">💼</div>
         <h3>Sales &amp; Enterprise</h3>
         <p>Interested in a Pro or Enterprise plan? Want a custom demo for your team? Our sales team is ready to walk you through the platform and build the right plan for your business size.</p>
         <a href="mailto:sales@faidapos.co.ke" class="channel-link">
@@ -237,7 +238,7 @@
       </div>
 
       <div class="channel-card">
-        <div class="channel-icon" style="background:rgba(101,34,224,.1);border:1px solid rgba(101,34,224,.2);">🔒</div>
+        <div class="channel-icon" style="background:rgba(201,154,59,.1);border:1px solid rgba(201,154,59,.2);">🔒</div>
         <h3>Data Protection (KDPA)</h3>
         <p>To submit a data access, correction, or deletion request under the Kenya Data Protection Act 2019, contact our Data Protection Officer directly. We respond within 7 business days as required by law.</p>
         <a href="mailto:dpo@faidapos.co.ke" class="channel-link">

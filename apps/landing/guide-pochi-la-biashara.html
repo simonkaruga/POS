@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to confirm Pochi la Biashara payments at the till · Faida POS</title>
+  <meta name="description" content="Fake M-PESA messages, screenshots and reused codes: how shops get cheated on Pochi la Biashara, five checks every cashier should know, and how to let the till confirm payments." />
+  <meta property="og:title" content="How to confirm Pochi la Biashara payments at the till · Faida POS" />
+  <meta property="og:description" content="Fake M-PESA messages, screenshots and reused codes: how shops get cheated on Pochi la Biashara, five checks every cashier should know, and how to let the till confirm payments." />
+  <meta property="og:type" content="article" />
+  <meta name="theme-color" content="#3D1113" />
+  <link rel="icon" type="image/png" href="posfav.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="roman.css" />
+  <link rel="stylesheet" href="guide.css" />
+</head>
+<body>
+<header class="g-nav">
+  <div class="in">
+    <a class="g-brand" href="index.html"><img src="posfav.png" alt="" width="30" height="30" />Faida <b>POS</b></a>
+    <nav class="links" aria-label="Main">
+      <a href="index.html#guides">Guides</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a class="cta" href="https://faida-pos.vercel.app/login?mode=register">Start free</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="g-hero">
+  <div class="in">
+    <span class="g-kicker">Guide · M-Pesa</span>
+    <h1>How to confirm Pochi la Biashara payments at the till</h1>
+    <p>Pochi is cheap and customers love it, but nothing tells your cashier a payment is real except a text message. Here is how shops get cheated, and how to stop it.</p>
+    <p class="g-meta">5 min read · Updated November 2026</p>
+  </div>
+</section>
+<article>
+
+  <div class="tldr"><b>In short</b>
+    <ul>
+      <li>Pochi la Biashara is cheap and easy, but it was built for a phone, not a till. Nothing tells your cashier a payment is real except a text message.</li>
+      <li>Fake "Confirmed" messages, screenshots and reused codes are how shops lose money on Pochi.</li>
+      <li>The safe check is the message on <strong>your</strong> Pochi phone, from the sender <strong>MPESA</strong>, with the right amount and a code you have not seen before.</li>
+      <li>A till can do that check for you, in seconds, for every sale.</li>
+    </ul>
+  </div>
+
+  <h2>Why Pochi is different from a Till</h2>
+  <p>With a Buy Goods Till or Paybill, a point-of-sale system can ask Safaricom whether a payment arrived. Pochi la Biashara gives no such access: the only confirmation is the SMS that M-PESA sends to the phone the Pochi is registered on. If that phone is in the owner's pocket across town, the cashier is left trusting the customer.</p>
+
+  <h2>How shops get cheated</h2>
+  <h3>The fake message</h3>
+  <p>A customer shows a message that looks like an M-PESA confirmation. It came from a phone number, or from a contact the customer saved as "MPESA". The wording is perfect because it was copied from a real one.</p>
+  <h3>The screenshot</h3>
+  <p>A picture of a real payment, from yesterday, to someone else, or edited. A screenshot proves nothing.</p>
+  <h3>The reused code</h3>
+  <p>One real payment, shown at two counters, or on two different days. The code is genuine; the second sale is not paid.</p>
+  <h3>The wrong amount</h3>
+  <p>KES 150 sent for a KES 1,500 sale, hoping nobody reads the digits in a rush.</p>
+
+  <h2>Five checks every cashier should know</h2>
+  <ol class="checklist">
+    <li><span><strong>Check your phone, not theirs.</strong> The only message that counts is the one that arrived on the Pochi phone.</span></li>
+    <li><span><strong>The sender must be MPESA.</strong> Not a number, not a saved contact. Real confirmations come from the M-PESA sender name.</span></li>
+    <li><span><strong>Read the amount and the name</strong> in full, every time.</span></li>
+    <li><span><strong>Write the code down.</strong> M-PESA codes are 10 letters and numbers. If a code has been used before, it does not pay for this sale.</span></li>
+    <li><span><strong>Never accept a screenshot</strong> or a forwarded message as payment.</span></li>
+  </ol>
+  <div class="callout"><p>The weak point is that the checks depend on one phone and a tired cashier at the end of a long day. That is the part worth automating.</p></div>
+
+  <h2>Letting the till check it for you</h2>
+  <p>The method that works without any special access from Safaricom: the Pochi phone forwards M-PESA's own confirmation messages to the shop's system, which reads the amount, the sender and the code, and matches them to the sale.</p>
+  <ul>
+    <li>Any free SMS-forwarder app on the Pochi phone can do the forwarding.</li>
+    <li>Only messages from the sender MPESA are accepted, so a fake text is ignored.</li>
+    <li>Each code can pay for one sale only, so a reused code is caught.</li>
+    <li>The cashier sees the payment arrive at the till, without asking the owner to check a phone.</li>
+  </ul>
+
+  <h2>When to move to a Till or Paybill</h2>
+  <p>Pochi suits a small shop starting out. Once you have several cashiers, high volumes or business customers, a Buy Goods Till or Paybill lets the system send the payment prompt straight to the customer's phone and get the confirmation directly. Many shops run both: a Till at the counter, Pochi for customers who already have the number saved.</p>
+
+  <div class="faida-box">
+    <h2>How Faida handles Pochi</h2>
+    <p>In Faida, Settings, M-Pesa gives you a private address for your Pochi phone's forwarder. It takes about five minutes to set up. Payments then show at the till within seconds, codes can never be used twice, and messages not sent by M-PESA are ignored. Without the forwarder, cashiers type the code and Faida still blocks reused codes. Till and Paybill payments work too, with the payment prompt sent to the customer's phone.</p>
+    <div class="btns"><a class="btn p" href="https://faida-pos.vercel.app/login?mode=register">Start free for 14 days</a><a class="btn g" href="https://wa.me/254797033513?text=Habari%2C%20help%20me%20set%20up%20Pochi%20on%20Faida">Help me set it up</a></div>
+  </div>
+
+  <div class="more"><a href="guide-kra-etims-2026.html"><span>Guide</span>KRA now checks your return against eTIMS</a><a href="guide-pos-cost-kenya.html"><span>Guide</span>What a POS really costs in Kenya</a></div>
+</article>
+</main>
+<footer class="g-foot">
+  <div class="in"><span>© 2026 Faida POS. Made in Kenya.</span><span><a href="https://wa.me/254797033513">WhatsApp</a> · <a href="tel:+254797033513">+254 797 033 513</a> · <a href="index.html">Home</a></span></div>
+</footer>
+<script src="nav.js"></script>
+</body>
+</html>

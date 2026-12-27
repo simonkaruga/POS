@@ -7,12 +7,13 @@
   <meta name="description" content="The Kenyan point of sale that files every sale to KRA eTIMS, confirms M-Pesa by itself and keeps the whole shop selling when the internet drops. Retail, restaurants, pharmacies, hardware, fuel and hotels. From KES 999 a month, no per-sale or per-user fees." />
   <meta property="og:title" content="Faida POS — Every shilling, counted" />
   <meta property="og:description" content="eTIMS on every sale, M-Pesa that confirms itself, and a shop that keeps selling offline. Built in Kenya." />
-  <meta name="theme-color" content="#0A2A55" />
+  <meta name="theme-color" content="#3D1113" />
   <link rel="icon" type="image/png" href="posfav.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="roman.css" />
   <style>
     /* Colours come from tokens.css (generated from design/tokens.json); this block only sets type, motion and layout. */
     :root {
@@ -110,8 +111,8 @@
     .hero::before {
       content: ''; position: absolute; inset: 0; z-index: -1;
       background:
-        radial-gradient(60% 55% at 78% 30%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%),
-        radial-gradient(38% 40% at 12% 92%, color-mix(in srgb, var(--orange) 20%, transparent), transparent 70%),
+        radial-gradient(60% 60% at 80% 30%, color-mix(in srgb, var(--accent) 48%, transparent), transparent 70%),
+        radial-gradient(40% 40% at 8% 96%, color-mix(in srgb, var(--orange) 22%, transparent), transparent 70%),
         linear-gradient(180deg, var(--ink), var(--navy-strong));
     }
     .hero::after {
@@ -422,7 +423,145 @@
     footer a:hover { color: var(--card); }
     .foot-base { margin-top: 56px; padding-top: 24px; border-top: 1px solid color-mix(in srgb, var(--bg) 10%, transparent); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13.5px; }
 
+    /* Before and after: the shop as it is, and the shop on Faida. */
+    .shift { background: var(--card); }
+    .shift-rows { border-top: 2px solid var(--text); }
+    .shift-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 0 24px; align-items: center; padding: 26px 0; border-bottom: 1px solid var(--border2); }
+    .shift-row .was { color: var(--text-secondary); font-size: clamp(17px, 1.5vw, 20px); }
+    .shift-row .was b { display: block; font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted, var(--text-secondary)); margin-bottom: 8px; }
+    .shift-row .now { font: 700 clamp(19px, 1.8vw, 24px)/1.25 var(--display); letter-spacing: -0.02em; }
+    .shift-row .now b { display: block; font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); margin-bottom: 8px; }
+    .shift-row .arrow { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); color: var(--card); display: grid; place-items: center; justify-self: center; }
+    .shift-row .arrow svg { width: 18px; height: 18px; }
+    .shift-head { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 0 24px; padding-bottom: 14px; font: 600 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-secondary); }
+    .shift-head span:last-child { color: var(--accent-text); }
+    @media (min-width: 681px) { .shift-row .now b { display: none; } }
+
+    /* Counted, not claimed: numbers anyone can check in the app. */
+    .numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: clamp(48px, 6vw, 80px); }
+    .number { border-radius: 22px; padding: 24px; background: var(--card); border: 1px solid var(--border2); }
+    .number .big { font: 800 clamp(48px, 5.4vw, 76px)/.9 var(--display); letter-spacing: -0.06em; color: var(--accent); }
+    .number .big small { font-size: .42em; letter-spacing: -0.02em; margin-left: 4px; }
+    .number h4 { margin: 14px 0 6px; font: 700 17px/1.25 var(--display); letter-spacing: -0.01em; }
+    .number p { margin: 0; font-size: 14.5px; color: var(--text-secondary); }
+
+    /* People, not a ticket number. */
+    .help { background: var(--card); }
+    .help-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    .help-card { border-radius: 26px; padding: clamp(24px, 3vw, 36px); border: 1px solid var(--border2); background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
+    .help-card h3 { font-size: clamp(24px, 2.4vw, 32px); }
+    .help-card p { margin: 0; color: var(--text-secondary); font-size: 16px; }
+    .help-card ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 15px; display: grid; gap: 4px; }
+    .help-card .btn { margin-top: auto; align-self: flex-start; }
+    .help-card.wa { background: #0b3d2e; border-color: transparent; color: #f2fbf6; }
+    .help-card.wa p { color: color-mix(in srgb, #f2fbf6 80%, transparent); }
+    .help-card.wa .promise { font: 800 clamp(44px, 5vw, 68px)/.9 var(--display); letter-spacing: -0.05em; color: #7ee2a8; }
+    .help-card.wa .hours { font: 500 13px/1.4 var(--mono); color: #b9ecd0; letter-spacing: .04em; }
+    .btn-wa { background: #25d366; color: #06301c; }
+    .btn-wa:hover { background: #3ee07a; }
+
+    /* Your data is yours; your accountant is covered. */
+    .trust { background: var(--bg); }
+    .trust-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+    .trust-grid h3 { font-size: clamp(28px, 3vw, 40px); margin-bottom: 24px; letter-spacing: -0.03em; }
+    .trust .plan-note { font: 500 12px/1 var(--mono); color: var(--accent-text); margin-left: 6px; letter-spacing: .04em; white-space: nowrap; }
+
+    /* Guides */
+    .guides { background: var(--card); }
+    .guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .guide { border-radius: 22px; padding: 28px; border: 1px solid var(--border2); background: var(--bg); text-decoration: none; display: flex; flex-direction: column; gap: 12px; transition: transform .6s var(--ease-out), border-color .3s; }
+    .guide:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .guide .kind { font: 600 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--orange-text, var(--orange)); }
+    .guide h3 { font-size: clamp(21px, 2vw, 26px); }
+    .guide p { margin: 0; color: var(--text-secondary); font-size: 15.5px; }
+    .guide .go { margin-top: auto; padding-top: 8px; font-weight: 600; color: var(--accent-text); display: inline-flex; gap: 8px; align-items: center; font-size: 15px; }
+    .guide .go svg { width: 16px; height: 16px; }
+
+    /* ── Roman red: photography ─────────────────────────── */
+    /* Hero: the shopkeeper in an arch, the till demo laid over the counter. */
+    .hero-visual { position: relative; padding: 0 0 40px; }
+    .hero-arch { width: 78%; margin-left: auto; aspect-ratio: 4 / 5; box-shadow: 0 50px 90px -40px #000; }
+    .hero-arch img { object-position: 50% 30%; }
+    .hero-arch::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--overlay) 55%, transparent)); }
+    .hero-tag { position: absolute; top: 22%; right: -6px; z-index: 3; background: var(--card); color: var(--text); padding: 10px 14px; border-radius: 14px; font: 500 12px/1.35 var(--mono); box-shadow: 0 18px 40px -18px #000; transform: rotate(3deg); }
+    .hero-tag b { display: block; font: 700 15px/1.2 var(--display); letter-spacing: -0.01em; color: var(--accent); }
+    .hero-visual .till { position: absolute; left: 0; bottom: 0; width: 62%; z-index: 2; }
+    .hero-visual .till-card { padding: 16px; background: color-mix(in srgb, var(--overlay) 72%, transparent); }
+    .hero-visual .receipt { min-height: 0; padding-bottom: 64px; }
+    .hero-visual .till-caption { display: none; }
+    .hero-visual .phone { left: auto; right: -40%; bottom: -26px; }
+    .hero-visual .queue { right: auto; left: 8px; top: -58px; }
+
+    /* The counters of Kenya: a mosaic of the shops Faida runs. */
+    .counters { background: var(--paper); }
+    .mosaic { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: clamp(120px, 14vw, 190px); gap: 14px; }
+    .mosaic .photo:nth-child(1) { grid-column: span 6; grid-row: span 3; }
+    .mosaic .photo:nth-child(2) { grid-column: span 3; grid-row: span 2; border-radius: 999px 999px 26px 26px; }
+    .mosaic .photo:nth-child(3) { grid-column: span 3; grid-row: span 2; }
+    .mosaic .photo:nth-child(4) { grid-column: span 3; grid-row: span 2; }
+    .mosaic .photo:nth-child(5) { grid-column: span 3; grid-row: span 2; border-radius: 999px 999px 26px 26px; }
+    .mosaic .photo:nth-child(6) { grid-column: span 6; grid-row: span 1; }
+    .mosaic .note { grid-column: span 6; grid-row: span 1; display: flex; align-items: center; gap: 18px; padding: 0 clamp(8px, 2vw, 24px); }
+    .mosaic .note b { font: 800 clamp(44px, 5vw, 72px)/.9 var(--display); letter-spacing: -0.05em; color: var(--accent); }
+    .mosaic .note span { color: var(--text-secondary); font-size: 16px; max-width: 34ch; }
+
+    /* Industries: each trade gets its own picture behind the big word. */
+    .ind-art { isolation: isolate; }
+    .ind-art .ind-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s; }
+    .ind-art::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(200deg, color-mix(in srgb, var(--navy) 30%, transparent), color-mix(in srgb, var(--overlay) 88%, transparent) 70%); }
+    .ind-art .giant { color: #fff; opacity: 1; text-shadow: 0 6px 30px rgba(0, 0, 0, .35); }
+
+    /* Pochi tile: the customer and her phone. */
+    .tile.t-photo { background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--overlay) 25%, transparent) 30%, color-mix(in srgb, var(--overlay) 88%, transparent) 52%, var(--overlay) 100%), url(img/phone-hand-sm.webp) 60% 40% / cover; padding-top: clamp(150px, 16vw, 210px); }
+    .tile.t-photo:hover { background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--overlay) 15%, transparent) 30%, color-mix(in srgb, var(--overlay) 86%, transparent) 52%, var(--overlay) 100%), url(img/phone-hand-sm.webp) 60% 40% / cover; }
+
+    /* Closing band: Nairobi, from the park. */
+    .final { background: var(--roman-700) url(img/nairobi-giraffe.webp) 50% 50% / cover; position: relative; isolation: isolate; }
+    .final::before { content: ''; position: absolute; inset: 0; z-index: -1; background:
+      linear-gradient(0deg, color-mix(in srgb, var(--roman-950) 70%, transparent) 0%, transparent 40%),
+      linear-gradient(100deg, var(--roman-900) 0%, color-mix(in srgb, var(--roman-800) 96%, transparent) 44%, color-mix(in srgb, var(--roman-800) 62%, transparent) 64%, color-mix(in srgb, var(--roman-900) 45%, transparent) 100%); }
+    .final h2 span { color: var(--gold) !important; }
+    .final .made { display: inline-flex; align-items: center; gap: 10px; font: 600 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-soft); margin-bottom: 24px; }
+    .final .made i { width: 22px; height: 2px; background: var(--gold); }
+    .final .btn-navy { background: var(--overlay) !important; }
+
     /* ── Responsive ─────────────────────────────────────── */
+    @media (max-width: 1180px) {
+      .help-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .help-card.wa { grid-column: span 2; }
+    }
+    @media (max-width: 980px) {
+      .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .trust-grid, .guide-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .help-grid { grid-template-columns: minmax(0, 1fr); }
+      .help-card.wa { grid-column: auto; }
+      .shift-head { display: none; }
+      .shift-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .shift-row .arrow { justify-self: start; width: 32px; height: 32px; transform: rotate(90deg); }
+    }
+    @media (max-width: 420px) {
+      .numbers { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 980px) {
+      .hero-visual { max-width: 560px; margin: 24px auto 0; width: 100%; padding-bottom: 0; }
+      .hero-arch { width: 86%; }
+      .hero-visual .till { position: relative; width: 100%; margin-top: -38%; }
+      .hero-visual .phone { right: -6px; left: auto; }
+      .mosaic { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: clamp(110px, 26vw, 170px); }
+      .mosaic .photo:nth-child(1) { grid-column: span 6; grid-row: span 2; }
+      .mosaic .photo:nth-child(n+2) { grid-column: span 3; grid-row: span 2; }
+      .mosaic .photo:nth-child(6) { grid-column: span 6; grid-row: span 1; }
+      .mosaic .note { grid-column: span 6; padding: 8px 0; }
+    }
+    @media (max-width: 520px) {
+      .hero-tag { top: 8%; right: 0; }
+      .hero-visual .till { margin-top: -30%; }
+      .hero-visual { margin-bottom: 84px; }
+      .hero-visual .phone { width: 168px; right: -4px; bottom: -96px; }
+      .mosaic .photo figcaption { flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
+    }
     @media (max-width: 1180px) {
       .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .plan.star { transform: none; } .plan.star:hover { transform: translateY(-6px); }
@@ -497,7 +636,8 @@
       <a href="#industries">Industries</a>
       <a href="#cost">Cost</a>
       <a href="#pricing">Pricing</a>
-      <a href="#faq">FAQ</a>
+      <a href="#help">Support</a>
+      <a href="#guides">Guides</a>
     </nav>
     <div class="nav-cta">
       <a class="login" href="https://faida-pos.vercel.app/login">Log in</a>
@@ -511,6 +651,8 @@
   <a href="#industries">Industries</a>
   <a href="#cost">What it costs</a>
   <a href="#pricing">Pricing</a>
+  <a href="#help">Support</a>
+  <a href="#guides">Guides</a>
   <a href="#faq">FAQ</a>
   <a href="https://faida-pos.vercel.app/login">Log in</a>
   <a class="btn btn-spark btn-lg" href="https://faida-pos.vercel.app/login?mode=register">Start free for 14 days</a>
@@ -537,7 +679,15 @@
       </div>
     </div>
 
-    <div class="till fade-in d3" id="till" data-offline="false" aria-label="Animated example of a sale on Faida POS">
+    <div class="hero-visual fade-in d3">
+    <figure class="arch hero-arch" aria-hidden="true">
+      <picture>
+        <source media="(max-width: 700px)" srcset="img/hero-shopkeeper-sm.webp" />
+        <img src="img/hero-shopkeeper.webp" alt="" width="1066" height="1333" fetchpriority="high" />
+      </picture>
+    </figure>
+    <span class="hero-tag" aria-hidden="true"><b>Mama Njeri's Duka</b>Kahawa West · Till 1</span>
+    <div class="till" id="till" data-offline="false" aria-label="Animated example of a sale on Faida POS">
       <div class="till-card">
         <div class="till-top"><span>TILL 1 · MAMA NJERI'S DUKA</span><span class="net" id="net"><i></i><span id="net-label">Online</span></span></div>
         <div class="receipt" aria-hidden="true">
@@ -558,16 +708,39 @@
       <div class="queue" id="queue" aria-hidden="true"><b>Still selling</b><span id="queue-n">3 sales</span> saved, filed when the line is back</div>
       <p class="till-caption" id="till-caption" aria-live="off"></p>
     </div>
+    </div>
   </div>
 </section>
 
 <!-- ── 2. Promises strip ───────────────────────────────── -->
 <div class="strip" aria-label="Faida promises">
   <div class="marquee">
-    <ul><li>eTIMS on every sale</li><li>M-Pesa that confirms itself</li><li>Sells offline</li><li>No fee per sale</li><li>No fee per user</li><li>Any phone, tablet or PC</li><li>PAYE · SHIF · NSSF · Housing Levy</li><li>Pochi la Biashara confirmed</li><li>Supplier eTIMS invoices</li><li>Pay monthly or once</li><li>Prices on the page</li></ul>
-    <ul aria-hidden="true"><li>eTIMS on every sale</li><li>M-Pesa that confirms itself</li><li>Sells offline</li><li>No fee per sale</li><li>No fee per user</li><li>Any phone, tablet or PC</li><li>PAYE · SHIF · NSSF · Housing Levy</li><li>Pochi la Biashara confirmed</li><li>Supplier eTIMS invoices</li><li>Pay monthly or once</li><li>Prices on the page</li></ul>
+    <ul><li>eTIMS on every sale</li><li>M-Pesa that confirms itself</li><li>Sells offline</li><li>No fee per sale</li><li>No fee per user</li><li>Any phone, tablet or PC</li><li>PAYE · SHIF · NSSF · Housing Levy</li><li>Pochi la Biashara confirmed</li><li>Supplier eTIMS invoices</li><li>Pay monthly or once</li><li>Prices on the page</li><li>WhatsApp reply in 2 hours</li><li>Free setup help</li></ul>
+    <ul aria-hidden="true"><li>eTIMS on every sale</li><li>M-Pesa that confirms itself</li><li>Sells offline</li><li>No fee per sale</li><li>No fee per user</li><li>Any phone, tablet or PC</li><li>PAYE · SHIF · NSSF · Housing Levy</li><li>Pochi la Biashara confirmed</li><li>Supplier eTIMS invoices</li><li>Pay monthly or once</li><li>Prices on the page</li><li>WhatsApp reply in 2 hours</li><li>Free setup help</li></ul>
   </div>
 </div>
+
+<!-- ── 2b. The counters of Kenya ─────────────────────── -->
+<section class="counters pad" id="counters">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow reveal">Made for here</span>
+        <h2 class="reveal" data-d="1">Built for the counters <span class="accent-word">of Kenya.</span></h2>
+      </div>
+      <p class="lede reveal" data-d="2">The duka on the corner, the stall in the market, the kitchen, the chemist, the forecourt. One system that knows how each of them takes money.</p>
+    </div>
+    <div class="mosaic">
+      <figure class="photo reveal"><img src="img/duka-counter.webp" srcset="img/duka-counter-sm.webp 720w, img/duka-counter.webp 1400w" sizes="(max-width: 980px) 100vw, 50vw" alt="Shopkeepers serving customers across the counter of a packed general store" loading="lazy" width="1400" height="1050" /><figcaption>The duka, run properly<small>Duka</small></figcaption></figure>
+      <figure class="photo reveal" data-d="1"><img src="img/tomato-trader-sm.webp" alt="A market trader holding fresh tomatoes at her stall" loading="lazy" width="720" height="900" /><figcaption>M-Pesa at the stall<small>Market</small></figcaption></figure>
+      <figure class="photo reveal" data-d="2"><img src="img/restaurant-sm.webp" alt="A cook plating dishes in a restaurant kitchen" loading="lazy" width="720" height="540" /><figcaption>Kitchen to bill<small>Restaurant</small></figcaption></figure>
+      <figure class="photo reveal"><img src="img/pharmacy-sm.webp" alt="A pharmacist showing a customer her medicine at the counter" loading="lazy" width="720" height="540" /><figcaption>Batches and expiry<small>Pharmacy</small></figcaption></figure>
+      <figure class="photo reveal" data-d="1"><img src="img/fuel-sm.webp" alt="A boda boda rider at a petrol station pump" loading="lazy" width="720" height="900" /><figcaption>Pumps and shifts<small>Fuel</small></figcaption></figure>
+      <figure class="photo reveal" data-d="2"><img src="img/hotel-sm.webp" alt="A made-up hotel room with a double bed" loading="lazy" width="720" height="540" style="object-position: 50% 60%" /><figcaption>Rooms, bar and restaurant, one bill<small>Hotel</small></figcaption></figure>
+      <div class="note reveal" data-d="1"><b>14</b><span>business types to choose from at sign-up. One tap sets up the right till for yours.</span></div>
+    </div>
+  </div>
+</section>
 
 <!-- ── 3. The 2026 rule ────────────────────────────────── -->
 <section class="deadline pad" id="kra">
@@ -655,7 +828,7 @@
         </div>
       </article>
 
-      <article class="tile t-b reveal" data-d="1">
+      <article class="tile t-b t-photo reveal" data-d="1">
         <span class="num">06 · POCHI LA BIASHARA</span>
         <h3>Pochi payments, confirmed.</h3>
         <p>Safaricom offers no system access to Pochi, so most tills just trust the customer's phone. Faida reads M-PESA's own confirmation SMS: the payment pops up at the till in seconds, a code can never pay twice, and a fake "Confirmed" message is caught.</p>
@@ -680,6 +853,28 @@
         <h3>KDPA built in.</h3>
         <p>Every action is recorded under a staff PIN, M-Pesa and eTIMS keys are encrypted, and customer data requests follow the Data Protection Act.</p>
       </article>
+    </div>
+  </div>
+</section>
+
+<!-- ── 4b. Before and after ────────────────────────────── -->
+<section class="shift pad" id="before-after">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow reveal">Before and after</span>
+        <h2 class="reveal" data-d="1">The shop you run today.<br/><span class="accent-word">The shop on Faida.</span></h2>
+      </div>
+      <p class="lede reveal" data-d="2">If any of the left-hand column sounds familiar, that is the money Faida is built to keep.</p>
+    </div>
+    <div class="shift-head" aria-hidden="true"><span>The old way</span><span></span><span>With Faida</span></div>
+    <div class="shift-rows">
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Stock</b>Counting the shelves on a Sunday, and the numbers never match the book.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Stock goes down with every sale. You see what is running low before a customer asks for it.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>M-Pesa</b>“Nimetuma.” The cashier squints at a phone screen and hopes the message is real.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>The till confirms the payment itself. A fake “Confirmed” SMS cannot fool it, on Till, Paybill or Pochi.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Cash</b>The drawer is short at closing and nobody knows which sale it was.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Every sale, void and discount sits under a staff PIN, and the shift report lands in your email when the till closes.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>KRA</b>A receipt book, a worried accountant and a pile of invoices before you file.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Every sale filed to eTIMS as it happens. Supplier invoices checked. The VAT return exported in the format iTax asks for.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>Debts</b>Who owes what lives in the back of an exercise book.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Credit sits on the customer's account, paid in part or in full, so you always know who owes what.</p></div>
+      <div class="shift-row reveal"><p class="was" style="margin:0"><b>You</b>Calling the shop to ask how today is going.</p><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><p class="now" style="margin:0"><b>With Faida</b>Today's sales, open tills and cash expected, live on your phone, wherever you are.</p></div>
     </div>
   </div>
 </section>
@@ -709,6 +904,7 @@
 
     <div class="ind-panel reveal" id="ind-panel" role="tabpanel" aria-live="polite">
       <div class="ind-art">
+        <img class="ind-img" id="ind-img" src="img/duka-counter-sm.webp" alt="" width="720" height="540" loading="lazy" />
         <div><span class="plan-hint" id="ind-plan">From Starter · KES 999/mo</span><div class="giant" id="ind-giant">Duka</div></div>
         <p id="ind-quote">Sell fast, take M-Pesa, never run out of the things that sell.</p>
       </div>
@@ -919,19 +1115,103 @@
 </section>
 
 <!-- ── 9. Three steps ──────────────────────────────────── -->
-<section class="steps pad">
+<section class="steps pad" id="start">
   <div class="wrap">
     <div class="sec-head">
       <div>
         <span class="eyebrow reveal">Getting started</span>
         <h2 class="reveal" data-d="1">Selling by lunchtime.</h2>
       </div>
-      <p class="lede reveal" data-d="2">No technician, no installation day, no new hardware to buy.</p>
+      <p class="lede reveal" data-d="2">No technician, no installation day, no new hardware to buy. And if you would rather not type in your stock, we do it for you.</p>
     </div>
     <div class="step-row">
-      <div class="step reveal"><div class="n">01</div><h3>Sign up</h3><p>Name your business and you're in. Fourteen days of the full system, no card needed.</p></div>
-      <div class="step reveal" data-d="1"><div class="n">02</div><h3>Add your stock</h3><p>Import your price list from a spreadsheet or scan barcodes in. Connect M-Pesa and eTIMS from Settings.</p></div>
-      <div class="step reveal" data-d="2"><div class="n">03</div><h3>Ring up a sale</h3><p>On the phone, tablet or PC you already own. Give staff their own PINs and let them sell.</p></div>
+      <div class="step reveal"><div class="n">01</div><h3>Sign up</h3><p>Your business name and one tap for the kind of shop it is. Faida sets up the right till, menu or pumps for you. Fourteen days free, no card.</p></div>
+      <div class="step reveal" data-d="1"><div class="n">02</div><h3>Send us your stock</h3><p>An Excel sheet, a printout, even a photo of your price book. WhatsApp it to us and we load it for you, free. Or import it yourself in a minute.</p></div>
+      <div class="step reveal" data-d="2"><div class="n">03</div><h3>Ring up a sale</h3><p>On the phone, tablet or PC you already own. We help you connect M-Pesa and eTIMS on a call. Give staff their own PINs and let them sell.</p></div>
+    </div>
+    <div class="numbers">
+      <div class="number reveal"><div class="big">4<small>taps</small></div><h4>For a cash sale</h4><p>Tap the item, Pay, Exact, Complete. With a barcode scanner, the item is a beep.</p></div>
+      <div class="number reveal" data-d="1"><div class="big">1<small>tap</small></div><h4>To set up your trade</h4><p>Pick duka, pharmacy, bar, hotel or petrol station at sign-up and the right screens are ready.</p></div>
+      <div class="number reveal" data-d="2"><div class="big">0<small>KES</small></div><h4>Per sale, per user, to set up</h4><p>No fee per sale, no charge per staff member, no setup fee. The plan price is the price.</p></div>
+      <div class="number reveal" data-d="3"><div class="big">2<small>hrs</small></div><h4>For a WhatsApp reply</h4><p>A real person who knows the system, Monday to Saturday, 8am to 8pm.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 9b. Help from people ────────────────────────────── -->
+<section class="help pad" id="help">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow reveal">Help from people</span>
+        <h2 class="reveal" data-d="1">A person, not a ticket number.</h2>
+      </div>
+      <p class="lede reveal" data-d="2">You talk to your suppliers on WhatsApp. You can talk to us there too.</p>
+    </div>
+    <div class="help-grid">
+      <div class="help-card wa reveal">
+        <span class="hours">WHATSAPP · MON–SAT · 8AM–8PM</span>
+        <div class="promise">Under 2 hours.</div>
+        <p>Send a message, a screenshot or a voice note. Someone who knows Faida replies within two hours during working hours, in English or Kiswahili.</p>
+        <a class="btn btn-wa" href="https://wa.me/254797033513?text=Habari%2C%20I%20have%20a%20question%20about%20Faida%20POS" target="_blank" rel="noopener">Chat on WhatsApp<svg><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="help-card reveal" data-d="1">
+        <h3>Setup, done with you</h3>
+        <p>Included in every plan, at no charge:</p>
+        <ul>
+          <li>Your product list loaded from whatever you have</li>
+          <li>M-Pesa Till, Paybill or Pochi connected</li>
+          <li>KRA eTIMS registered and tested</li>
+          <li>Your staff PINs and roles set up</li>
+        </ul>
+        <a class="btn btn-ghost" href="setup-guide.html">Read the setup guide<svg><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="help-card reveal" data-d="2">
+        <h3>Hardware that works</h3>
+        <p>Use what you have. If you are buying, these work with Faida:</p>
+        <ul>
+          <li>58 or 80 mm thermal receipt printer (ESC/POS), USB, network or Bluetooth</li>
+          <li>Any USB barcode scanner, or the phone camera</li>
+          <li>Cash drawer that opens from the printer</li>
+          <li>Weighing scale and customer display</li>
+        </ul>
+        <a class="btn btn-ghost" href="https://wa.me/254797033513?text=Habari%2C%20what%20hardware%20should%20I%20buy%20for%20Faida%3F" target="_blank" rel="noopener">Ask what to buy<svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 9c. Trust and the accountant ────────────────────── -->
+<section class="trust pad" id="trust">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow reveal">Your data, your books</span>
+        <h2 class="reveal" data-d="1">It's your shop.<br/><span class="accent-word">It's your data.</span></h2>
+      </div>
+      <p class="lede reveal" data-d="2">No lock-in, no hostage data, nothing your accountant has to retype.</p>
+    </div>
+    <div class="trust-grid">
+      <div class="reveal">
+        <h3>Yours to keep</h3>
+        <ul class="checks">
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Download everything, on every plan.</b> Products, sales, customers, suppliers, expenses and staff, as spreadsheets that open in Excel, or as one backup file.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Even after you stop paying.</b> If your plan ends, the download still works. Your records are never held back.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Backed up every night.</b> Cloud data is copied nightly and each copy kept for 30 days. Faida Desktop backs up to a folder you choose, in your shop.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Locked down.</b> M-Pesa and eTIMS keys are stored encrypted, every action is recorded under a staff PIN, and we follow Kenya's <a href="kdpa.html">Data Protection Act</a>.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Stop any time.</b> No contract. Cancel from Settings.</span></li>
+        </ul>
+      </div>
+      <div class="reveal" data-d="1">
+        <h3>Your accountant, covered</h3>
+        <ul class="checks">
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Shift report by email.</b> When a cashier closes their till, you and your accountant get what was sold, how it was paid, and whether the cash matched.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>VAT return for iTax.</b> The month's return exported in the format iTax takes.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Supplier eTIMS invoices.</b> Fetched, confirmed and matched to what you received, so expenses hold up when KRA checks your return.</span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>QuickBooks and Sage.</b> Sales and expenses sent across for the period you choose.<span class="plan-note">PRO</span></span></li>
+          <li><span class="tick"><svg><use href="#i-check"/></svg></span><span><b>Payroll the KRA way.</b> PAYE, SHIF, NSSF and Housing Levy worked out, with P9 and P10.<span class="plan-note">PRO</span></span></li>
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -957,13 +1237,31 @@
   </div>
 </section>
 
+<!-- ── 10b. Guides ─────────────────────────────────────── -->
+<section class="guides pad" id="guides">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow reveal">Guides</span>
+        <h2 class="reveal" data-d="1">Straight answers.</h2>
+      </div>
+      <p class="lede reveal" data-d="2">What Kenyan shop owners ask us most, written down. Useful whether or not you use Faida.</p>
+    </div>
+    <div class="guide-grid">
+      <a class="guide reveal" href="guide-kra-etims-2026.html"><span class="kind">KRA · 6 min read</span><h3>KRA now checks your return against eTIMS. What to do.</h3><p>What changed on 1 January 2026, which of your sales and expenses it touches, and a checklist before you file.</p><span class="go">Read the guide<svg><use href="#i-arrow"/></svg></span></a>
+      <a class="guide reveal" data-d="1" href="guide-pochi-la-biashara.html"><span class="kind">M-Pesa · 5 min read</span><h3>How to confirm Pochi la Biashara payments at the till</h3><p>Why Pochi is easy to fake, the checks every cashier should know, and how to have the till confirm it for you.</p><span class="go">Read the guide<svg><use href="#i-arrow"/></svg></span></a>
+      <a class="guide reveal" data-d="2" href="guide-pos-cost-kenya.html"><span class="kind">Buying · 5 min read</span><h3>What a POS really costs in Kenya</h3><p>Software, hardware, setup and the fees nobody mentions, in shillings, so you can compare like with like.</p><span class="go">Read the guide<svg><use href="#i-arrow"/></svg></span></a>
+    </div>
+  </div>
+</section>
+
 <!-- ── 11. FAQ ─────────────────────────────────────────── -->
 <section class="faq pad" id="faq">
   <div class="wrap faq-grid">
     <div>
       <span class="eyebrow reveal">Questions</span>
       <h2 class="reveal" data-d="1">Asked at every counter.</h2>
-      <p class="lede reveal" data-d="2" style="margin-top:24px;">Something else? Call or WhatsApp <a href="tel:+254797033513">+254 797 033 513</a>, or read the <a href="setup-guide.html">setup guide</a>.</p>
+      <p class="lede reveal" data-d="2" style="margin-top:24px;">Something else? <a href="https://wa.me/254797033513" target="_blank" rel="noopener">WhatsApp us</a> (we reply within two hours, Monday to Saturday, 8am to 8pm), call <a href="tel:+254797033513">+254 797 033 513</a>, or read the <a href="setup-guide.html">setup guide</a>.</p>
     </div>
     <div class="reveal" data-d="1">
       <details><summary>Does Faida really work without internet?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes. In the browser, sales are saved on the device and sent when the connection returns. Faida Desktop goes further: it runs its own database server in your shop, so every till on your local network keeps selling, sharing stock and printing receipts with the internet completely off.</p></details>
@@ -974,7 +1272,7 @@
       <details><summary>Can I pay once instead of every month?<i><svg><use href="#i-plus"/></svg></i></summary><p>Yes, with Faida Desktop. Starter is KES 14,999, Growth KES 34,999 and Pro KES 64,999, once. You get the first year of updates and KRA changes; after that an optional care plan keeps them coming. A licence is for one shop and its computers. Branches in other towns, the mobile agent and customer apps, and the web app need a monthly or yearly plan.</p></details>
       <details><summary>What hardware do I need?<i><svg><use href="#i-plus"/></svg></i></summary><p>None that you have to buy from us. Faida runs on any modern phone, tablet, laptop or PC. Any 58 or 80 mm thermal receipt printer works, as do USB and camera barcode scanners, cash drawers, scales and a customer display.</p></details>
       <details><summary>Are there any fees on top of the plan?<i><svg><use href="#i-plus"/></svg></i></summary><p>No. There is no setup fee, no charge per sale and no charge per user. Yearly billing costs ten months' price for twelve months. Safaricom's own M-Pesa charges are between you and Safaricom, as they are with any till.</p></details>
-      <details><summary>Can I change plans or stop?<i><svg><use href="#i-plus"/></svg></i></summary><p>Any time, from Settings. Upgrades start straight away. Downgrades take effect at the end of the period you've paid for. Your data is kept either way. See our <a href="terms.html">terms</a> for the details.</p></details>
+      <details><summary>Can I change plans or stop?<i><svg><use href="#i-plus"/></svg></i></summary><p>Any time, from Settings. Upgrades start straight away. Downgrades take effect at the end of the period you've paid for. Your data is kept either way, and you can download all of it as spreadsheets at any time, even after your plan ends. See our <a href="terms.html">terms</a> for the details.</p></details>
       <details><summary>How is my data protected?<i><svg><use href="#i-plus"/></svg></i></summary><p>Saved M-Pesa and eTIMS credentials are encrypted. Every action is recorded under a staff PIN, screens lock when idle, and two-factor sign-in is available. Faida follows Kenya's Data Protection Act, including customer deletion requests. Read our <a href="kdpa.html">KDPA statement</a>.</p></details>
     </div>
   </div>
@@ -983,6 +1281,7 @@
 <!-- ── 12. Final CTA ───────────────────────────────────── -->
 <section class="final pad">
   <div class="wrap">
+    <span class="made reveal"><i></i>Made in Kenya, for Kenyan business</span>
     <h2 class="reveal">Open the till.<br/><span>Keep the faida.</span></h2>
     <p class="reveal" data-d="1">Fourteen days of the full system, free. No card, no setup fee, no technician. Just your shop, selling.</p>
     <div class="hero-actions reveal" data-d="2">
@@ -1002,7 +1301,7 @@
         <p style="margin:18px 0 0;max-width:34ch;">The Kenyan point of sale for every counter. Kila shilingi, inahesabiwa.</p>
       </div>
       <div><h4>Product</h4><ul><li><a href="#only">Why Faida</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#download">Apps</a></li><li><a href="https://faida-pos.vercel.app/affiliate">Affiliates</a></li></ul></div>
-      <div><h4>Help</h4><ul><li><a href="setup-guide.html">Setup guide</a></li><li><a href="faida-pos-manual.html">User manual</a></li><li><a href="contact.html">Contact</a></li><li><a href="about.html">About</a></li></ul></div>
+      <div><h4>Help</h4><ul><li><a href="setup-guide.html">Setup guide</a></li><li><a href="guide-kra-etims-2026.html">KRA eTIMS 2026 guide</a></li><li><a href="guide-pochi-la-biashara.html">Pochi la Biashara guide</a></li><li><a href="guide-pos-cost-kenya.html">What a POS costs</a></li><li><a href="faida-pos-manual.html">User manual</a></li><li><a href="contact.html">Contact</a></li><li><a href="about.html">About</a></li></ul></div>
       <div><h4>Legal</h4><ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="kdpa.html">Data protection (KDPA)</a></li></ul></div>
     </div>
     <div class="foot-base"><span>© <span id="year">2026</span> Faida POS. Made in Kenya.</span><span><a href="mailto:hello@faidapos.co.ke">hello@faidapos.co.ke</a> · <a href="tel:+254797033513">+254 797 033 513</a></span></div>
@@ -1076,19 +1375,20 @@
 
   /* Industries. Each list only names features Faida has. */
   var IND = {
-    duka:     { kind: 'DUKA', as: 'a duka', giant: 'Duka', plan: 'From Starter · KES 999/mo', quote: 'Sell fast, take M-Pesa, never run out of the things that sell.', title: 'The corner shop, run properly.', list: ['Barcode or tap-to-sell till', 'M-Pesa prompt, confirmed by the till', 'Pochi la Biashara, checked against M-PESA', 'eTIMS receipt on every sale', 'Low-stock warnings', 'Credit book with limits', 'Works offline through outages'] },
-    super:    { kind: 'SUPERMARKET', as: 'a supermarket', giant: 'Super', plan: 'From Growth · KES 2,499/mo', quote: 'Long queues, thousands of items, several tills: no drama.', title: 'Fast lanes, tight stock.', list: ['Fast checkout with scale & scanner', 'Several tills sharing one stock', 'Promotions & happy-hour pricing', 'Loyalty points & gift cards', 'Supplier orders & goods received', 'Stocktake with variance report'] },
-    food:     { kind: 'RESTAURANT', as: 'a restaurant', giant: 'Kitchen', plan: 'From Growth · KES 2,499/mo', quote: 'From the waiter\'s order to the kitchen screen to the split bill.', title: 'Tables, tickets, tabs.', list: ['Table plan & bar tabs', 'Kitchen & bar display screens', 'Split bills by seat or item', 'Recipes that deduct ingredients', 'Waitlist & reservations', 'Customers order from their phone'] },
-    pharma:   { kind: 'PHARMACY', as: 'a pharmacy', giant: 'Rx', plan: 'From Growth · KES 2,499/mo', quote: 'Prescriptions, batches and expiry dates, handled at the counter.', title: 'A pharmacy that passes inspection.', list: ['Prescriptions, refills & referrals', 'Insurance share & patient co-pay', 'Batch numbers & expiry alerts', 'Drug interaction warnings', 'Drug formulary & catalogue', 'eTIMS on every dispense'] },
-    hardware: { kind: 'HARDWARE', as: 'a hardware', giant: 'Tools', plan: 'From Growth · KES 2,499/mo', quote: 'Serial numbers, bulk units and contractors on credit.', title: 'Every bolt and every serial.', list: ['Serial number tracking', 'Sell by piece, box or metre', 'Quotations that become sales', 'Contractor credit with limits', 'Supplier price agreements', 'Branch-to-branch transfers (Pro)'] },
-    fuel:     { kind: 'FUEL', as: 'a petrol station', giant: 'Fuel', plan: 'From Growth · KES 2,499/mo', quote: 'Pumps, attendants and shop sales in one set of books.', title: 'Forecourt and shop, together.', list: ['Pumps, nozzles & meter readings', 'Attendant shifts & takings', 'Fleet & credit customers', 'M-Pesa at the pump', 'Shop sales on the same system', 'eTIMS receipts per sale'] },
-    cyber:    { kind: 'CYBER', as: 'a cyber café', giant: 'Cyber', plan: 'From Growth · KES 2,499/mo', quote: 'Timed stations, printing and services billed without arguments.', title: 'Every minute billed.', list: ['Timed computer stations', 'Printing, typing & services', 'Pay per session, or on credit', 'M-Pesa & cash', 'Daily takings by attendant', 'eTIMS receipts'] },
-    hotel:    { kind: 'HOTEL', as: 'a hotel', giant: 'Stay', plan: 'Enterprise · KES 14,999/mo', quote: 'Rooms, restaurant and bar on one guest bill.', title: 'Rooms to restaurant, one bill.', list: ['Room bookings & housekeeping', 'Airbnb & Booking.com calendar sync', 'Charge restaurant & bar to the room', 'Guest folios & checkout', 'Restaurant & bar modules', 'Payroll for your staff'] },
-    dist:     { kind: 'DISTRIBUTOR', as: 'a distributor', giant: 'Route', plan: 'Enterprise · KES 14,999/mo', quote: 'Your reps on the road, your stock in the van, your money collected.', title: 'Distribution that adds up.', list: ['Field agent app with GPS check-ins', 'Orders against the live catalogue', 'Cash & M-Pesa collections', 'Credit limits per shop', 'Delivery routes & driver app', 'Commission tracking'] }
+    duka:     { img: 'duka-counter', kind: 'DUKA', as: 'a duka', giant: 'Duka', plan: 'From Starter · KES 999/mo', quote: 'Sell fast, take M-Pesa, never run out of the things that sell.', title: 'The corner shop, run properly.', list: ['Barcode or tap-to-sell till', 'M-Pesa prompt, confirmed by the till', 'Pochi la Biashara, checked against M-PESA', 'eTIMS receipt on every sale', 'Low-stock warnings', 'Credit book with limits', 'Works offline through outages'] },
+    super:    { img: 'produce', kind: 'SUPERMARKET', as: 'a supermarket', giant: 'Super', plan: 'From Growth · KES 2,499/mo', quote: 'Long queues, thousands of items, several tills: no drama.', title: 'Fast lanes, tight stock.', list: ['Fast checkout with scale & scanner', 'Several tills sharing one stock', 'Promotions & happy-hour pricing', 'Loyalty points & gift cards', 'Supplier orders & goods received', 'Stocktake with variance report'] },
+    food:     { img: 'restaurant', kind: 'RESTAURANT', as: 'a restaurant', giant: 'Kitchen', plan: 'From Growth · KES 2,499/mo', quote: 'From the waiter\'s order to the kitchen screen to the split bill.', title: 'Tables, tickets, tabs.', list: ['Table plan & bar tabs', 'Kitchen & bar display screens', 'Split bills by seat or item', 'Recipes that deduct ingredients', 'Waitlist & reservations', 'Customers order from their phone'] },
+    pharma:   { img: 'pharmacy', kind: 'PHARMACY', as: 'a pharmacy', giant: 'Rx', plan: 'From Growth · KES 2,499/mo', quote: 'Prescriptions, batches and expiry dates, handled at the counter.', title: 'A pharmacy that passes inspection.', list: ['Prescriptions, refills & referrals', 'Insurance share & patient co-pay', 'Batch numbers & expiry alerts', 'Drug interaction warnings', 'Drug formulary & catalogue', 'eTIMS on every dispense'] },
+    hardware: { img: 'market', kind: 'HARDWARE', as: 'a hardware', giant: 'Tools', plan: 'From Growth · KES 2,499/mo', quote: 'Serial numbers, bulk units and contractors on credit.', title: 'Every bolt and every serial.', list: ['Serial number tracking', 'Sell by piece, box or metre', 'Quotations that become sales', 'Contractor credit with limits', 'Supplier price agreements', 'Branch-to-branch transfers (Pro)'] },
+    fuel:     { img: 'fuel', kind: 'FUEL', as: 'a petrol station', giant: 'Fuel', plan: 'From Growth · KES 2,499/mo', quote: 'Pumps, attendants and shop sales in one set of books.', title: 'Forecourt and shop, together.', list: ['Pumps, nozzles & meter readings', 'Attendant shifts & takings', 'Fleet & credit customers', 'M-Pesa at the pump', 'Shop sales on the same system', 'eTIMS receipts per sale'] },
+    cyber:    { img: 'phone-hand', kind: 'CYBER', as: 'a cyber café', giant: 'Cyber', plan: 'From Growth · KES 2,499/mo', quote: 'Timed stations, printing and services billed without arguments.', title: 'Every minute billed.', list: ['Timed computer stations', 'Printing, typing & services', 'Pay per session, or on credit', 'M-Pesa & cash', 'Daily takings by attendant', 'eTIMS receipts'] },
+    hotel:    { img: 'hotel', kind: 'HOTEL', as: 'a hotel', giant: 'Stay', plan: 'Enterprise · KES 14,999/mo', quote: 'Rooms, restaurant and bar on one guest bill.', title: 'Rooms to restaurant, one bill.', list: ['Room bookings & housekeeping', 'Airbnb & Booking.com calendar sync', 'Charge restaurant & bar to the room', 'Guest folios & checkout', 'Restaurant & bar modules', 'Payroll for your staff'] },
+    dist:     { img: 'market', kind: 'DISTRIBUTOR', as: 'a distributor', giant: 'Route', plan: 'Enterprise · KES 14,999/mo', quote: 'Your reps on the road, your stock in the van, your money collected.', title: 'Distribution that adds up.', list: ['Field agent app with GPS check-ins', 'Orders against the live catalogue', 'Cash & M-Pesa collections', 'Credit limits per shop', 'Delivery routes & driver app', 'Commission tracking'] }
   };
   var tabs = document.querySelectorAll('#ind-tabs [role=tab]'), panel = $('ind-panel');
   function showInd(key, animate) {
     var d = IND[key];
+    var im = $('ind-img'); if (im && d.img) im.src = 'img/' + d.img + '-sm.webp';
     $('ind-giant').textContent = d.giant; $('ind-plan').textContent = d.plan; $('ind-quote').textContent = d.quote; $('ind-title').textContent = d.title;
     $('ind-list').innerHTML = d.list.map(function (t) { return '<li>' + t + '</li>'; }).join('');
     var cta = $('ind-cta');

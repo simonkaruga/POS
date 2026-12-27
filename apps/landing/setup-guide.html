@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="roman.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -18,7 +19,7 @@
     a:hover { text-decoration: underline; }
     .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
     .container-doc { max-width: 860px; margin: 0 auto; padding: 0 24px; }
-    nav { position: sticky; top: 0; z-index: 100; background: rgba(240,242,245,.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+    nav { position: sticky; top: 0; z-index: 100; background: rgba(251,246,239,.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
     .nav-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; }
     .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
     .nav-logo-text { font-size: 1.125rem; font-weight: 800; letter-spacing: -.3px; color: var(--text); }
@@ -55,9 +56,9 @@
     .doc-toc li { margin-bottom: 2px; }
     .doc-toc a { font-size: .8125rem; color: var(--text3); text-decoration: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent; transition: all .15s; }
     .doc-toc a:hover { color: var(--text2); background: rgba(21,18,31,.04); }
-    .doc-toc a.active { color: var(--blue2); border-left-color: var(--blue); background: rgba(31,107,255,.06); }
+    .doc-toc a.active { color: var(--blue2); border-left-color: var(--blue); background: rgba(163,51,43,.06); }
     .doc-toc .toc-num { width: 20px; height: 20px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: .625rem; font-weight: 800; flex-shrink: 0; }
-    .toc-cta { margin-top: 28px; padding: 16px; background: rgba(31,107,255,.07); border: 1px solid rgba(31,107,255,.2); border-radius: 10px; }
+    .toc-cta { margin-top: 28px; padding: 16px; background: rgba(163,51,43,.07); border: 1px solid rgba(163,51,43,.2); border-radius: 10px; }
     .toc-cta p { font-size: .8125rem; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
     .toc-cta .btn-primary, .toc-cta .btn-primary:hover { color: #fff; }
 
@@ -85,7 +86,7 @@
     .warn-box .tip-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
     .warn-box p { margin: 0; font-size: .875rem; color: var(--text2); line-height: 1.6; }
     .warn-box strong { color: var(--amber); }
-    .info-box { background: rgba(31,107,255,.06); border: 1px solid rgba(31,107,255,.2); border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
+    .info-box { background: rgba(163,51,43,.06); border: 1px solid rgba(163,51,43,.2); border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
     .info-box p { margin: 0; font-size: .875rem; color: var(--text2); line-height: 1.6; }
     .info-box strong { color: var(--blue2); }
 
